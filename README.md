@@ -2,10 +2,11 @@
 
 Web que muestra qué logros de Steam me faltan, cuáles son más fáciles de terminar y cómo avanzo. Se sincroniza sola con mi perfil de Steam cada 6 horas.
 
-- **Objetivos:** los juegos en curso ordenados por el esfuerzo que queda. Cada juego lleva una regla con sus logros pendientes, colocados según lo raros que son.
+- **Inicio:** el siguiente juego que completar a pantalla completa, los más fáciles de terminar, los últimos jugados, tus logros más raros y el mural de completados. La web toma el color del juego elegido.
+- **Biblioteca:** todos los juegos por carátulas, con búsqueda, filtros y orden.
 - **Ficha de cada juego:** logros pendientes del más común al más raro, los conseguidos con su fecha y enlace a las guías de Steam.
 - **Progreso:** logros por mes y por año, últimos logros y últimos juegos completados.
-- **Más raros:** los 100 logros conseguidos que menos gente tiene.
+- **Vitrina:** los 100 logros conseguidos que menos gente tiene.
 
 ## Ponerla en marcha
 
@@ -53,4 +54,4 @@ No usa páginas ni servicios no documentados de Steam, y solo lee: no puede desb
 
 `npm run probar`. También se ejecutan antes de cada sincronización.
 
-Tipografía: [Sofia Sans](https://github.com/lettersoup/Sofia-Sans), con licencia OFL (`web/fuentes/OFL.txt`).
+Tipografía: [Mona Sans](https://github.com/github/mona-sans), con licencia OFL (`web/fuentes/OFL.txt`).

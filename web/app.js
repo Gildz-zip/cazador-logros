@@ -8,6 +8,7 @@ const pct = p => p == null ? 'Sin dato' : p === 0 ? '< 0,1 %' : `${num(p, 1)} %`
 const parte = p => p === 0 ? 'menos del 0,1 %' : `el ${pct(p)}`; // «lo tiene el 12 % de los jugadores»
 const plural = (n, uno, varios) => `${num(n)} ${n === 1 ? uno : varios}`;
 const horas = m => m == null ? '' : m < 60 ? `${m} min` : `${num(Math.round(m / 60))} h`;
+const jugado = m => `${horas(m)} ${m < 60 ? 'jugados' : 'jugadas'}`;
 const fecha = t => t ? new Date(t * 1000).toLocaleDateString('es-ES', { day: 'numeric', month: 'short', year: 'numeric' }) : 'Sin fecha';
 const completado = j => j.u === j.c;
 const avance = j => { const p = j.u / j.c * 100; return completado(j) ? 100 : Math.min(99.9, Math.floor(p * 10) / 10); };
@@ -109,7 +110,7 @@ const botonMarca = (j, lista, txt) => {
   const t = lista === 'fijados' ? (si ? 'Quitar de fijados' : 'Fijar') : (si ? 'Recuperar' : 'Descartar');
   return `<button type="button" data-${lista}="${j.id}" aria-pressed="${si}" title="${t}" ${txt ? 'class="boton"' : `aria-label="${t}: ${esc(j.n)}"`}>${txt ? t : ICONOS[lista === 'fijados' ? 'fijar' : 'descartar']}</button>`;
 };
-const subtitulo = j => [horas(j.m) && `${horas(j.m)} jugadas`, mio.horas[j.id] && !completado(j) && `unas ${num(Math.max(0, mio.horas[j.id] - (j.m ?? 0) / 60))} h por delante`].filter(Boolean).join(', ');
+const subtitulo = j => [horas(j.m) && jugado(j.m), mio.horas[j.id] && !completado(j) && `unas ${num(Math.max(0, mio.horas[j.id] - (j.m ?? 0) / 60))} h por delante`].filter(Boolean).join(', ');
 const fila = j => `<li class="fila" data-id="${j.id}">${portada(j)}
   <div><h3 class="nombre"><a href="#/juego/${j.id}">${esc(j.n)}</a></h3><p class="sub">${subtitulo(j)}</p></div>
   <canvas class="regla" role="img" aria-label="${esc(textoRegla(j))}"></canvas>
@@ -157,7 +158,8 @@ const ORDENES = {
   nombre: ['Nombre', (a, b) => a.n.localeCompare(b.n, 'es')],
 };
 const VER = {
-  curso: ['En curso', j => !completado(j) && !mio.descartados.includes(j.id)],
+  curso: ['En curso', j => j.u > 0 && !completado(j) && !mio.descartados.includes(j.id)],
+  sinempezar: ['Sin empezar', j => j.u === 0 && !mio.descartados.includes(j.id)],
   fijados: ['Fijados', j => mio.fijados.includes(j.id)],
   completados: ['Completados', completado],
   descartados: ['Descartados', j => mio.descartados.includes(j.id)],
@@ -165,7 +167,7 @@ const VER = {
 };
 let propuesta = 0;
 const candidatos = () => {
-  const c = juegos.filter(VER.curso[1]).filter(j => j.u > 0).sort(ORDENES.recomendados[1]);
+  const c = juegos.filter(j => VER.curso[1](j) || (mio.fijados.includes(j.id) && !completado(j))).sort(ORDENES.recomendados[1]);
   return [...c.filter(j => mio.fijados.includes(j.id)), ...c.filter(j => !mio.fijados.includes(j.id))];
 };
 
@@ -207,7 +209,7 @@ function vistaObjetivos(main) {
     const t = sinTildes(filtros.texto.trim());
     const lista = juegos.filter(VER[filtros.ver][1]).filter(j => !t || sinTildes(j.n).includes(t))
       .filter(j => !filtros.minimo || completado(j) || (masRaro(j) ?? 0) >= filtros.minimo).sort(ORDENES[filtros.orden][1]);
-    caja.innerHTML = lista.length ? '<ol class="lista"></ol>' : `<p class="vacio">${filtros.ver === 'fijados' && !t ? 'Aún no has fijado ningún juego. Pulsa «Fijar» en la ficha de un juego en curso para tenerlo a mano aquí.' : filtros.ver === 'descartados' && !t ? 'No has descartado ningún juego. Descarta los que no quieras completar y dejarán de aparecer en curso.' : 'Ningún juego coincide. Prueba con otro nombre o quita algún filtro.'}</p>`;
+    caja.innerHTML = lista.length ? '<ol class="lista"></ol>' : `<p class="vacio">${filtros.ver === 'fijados' && !t ? 'Aún no has fijado ningún juego. Pulsa «Fijar» en la ficha de un juego sin completar para tenerlo a mano aquí.' : filtros.ver === 'descartados' && !t ? 'No has descartado ningún juego. Descarta los que no quieras completar y dejarán de aparecer en las demás listas.' : 'Ningún juego coincide. Prueba con otro nombre o quita algún filtro.'}</p>`;
     if (lista.length) porTandas($('ol', caja), lista, fila, 40, (li, j) => regla($('canvas', li), [{ valores: j.p }]));
   };
   pintarLista();
@@ -246,7 +248,7 @@ async function vistaJuego(main, id, vigente) {
   document.title = `${j.n} | Cazador de logros`;
   main.innerHTML = `<article class="ficha">
     <div class="titulo">${portada(j, false)}<div><h1>${esc(j.n)}</h1>
-      <p class="detalle">${num(j.u)} de ${plural(j.c, 'logro', 'logros')} (${num(avance(j), 1)} %)${j.m != null ? `, ${horas(j.m)} jugadas` : ''}${j.l ? `. Último logro: ${fecha(j.l)}` : ''}${completado(j) ? '. Completado.' : ''}</p>
+      <p class="detalle">${num(j.u)} de ${plural(j.c, 'logro', 'logros')} (${num(avance(j), 1)} %)${j.m != null ? `, ${jugado(j.m)}` : ''}${j.l ? `. Último logro: ${fecha(j.l)}` : ''}${completado(j) ? '. Completado.' : ''}</p>
       <div class="acciones">${completado(j) ? '' : botonMarca(j, 'fijados', true) + botonMarca(j, 'descartados', true)}
         <a class="boton" href="https://steamcommunity.com/app/${id}/guides/?browsefilter=toprated&amp;requiredtags%5B%5D=Achievements" target="_blank" rel="noopener">Guías de logros</a>
         <a class="boton" href="https://store.steampowered.com/app/${id}/" target="_blank" rel="noopener">Página en Steam</a></div></div></div>
@@ -371,7 +373,7 @@ function vistaDatos(main) {
     <h2>Qué datos de Steam se guardan</h2>
     <ul><li>Los juegos con logros a los que ha jugado: nombre, icono, minutos jugados y última fecha de juego.</li>
     <li>Los logros de esos juegos: nombre, descripción, icono, porcentaje global de jugadores que lo tienen, y si está conseguido y cuándo.</li></ul>
-    <p>No se guardan contraseñas, amigos, compras ni el identificador numérico de la cuenta.</p>
+    <p>Los juegos marcados como privados en Steam no se publican. No se guardan contraseñas, amigos, compras ni el identificador numérico de la cuenta.</p>
     <h2>Dónde están y cómo se borran</h2>
     <p>Los datos están en un repositorio público de GitHub y se publican con GitHub Pages. GitHub, Inc. los aloja en Estados Unidos y en los demás países donde tiene centros de datos, según su <a href="https://docs.github.com/site-policy/privacy-policies/github-general-privacy-statement" target="_blank" rel="noopener">declaración de privacidad</a>. Se actualizan solos varias veces al día. Un juego que sale de la biblioteca o que su dueño excluye deja de publicarse en la siguiente sincronización, aunque puede seguir en el historial del repositorio hasta que se borre.</p>
     <h2>Si estás de visita</h2>

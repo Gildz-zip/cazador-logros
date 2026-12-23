@@ -7,5 +7,6 @@
   "excluir": [],
   "maxLlamadasPorSincronizacion": 5000,
   "maxLlamadasPorDia": 20000,
+  "maxMinutos": 40,
   "pausaEntreLlamadasMs": 250
 }

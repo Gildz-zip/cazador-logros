@@ -7,7 +7,7 @@ import { esfuerzo, sincronizar } from '../scripts/sincronizar.mjs';
 import { steamSimulado } from './steam-simulado.mjs';
 
 const DIA = 86400, T0 = 1_800_000_000;
-const config = { perfil: 'alguien', nombre: 'Alguien', idioma: 'spanish', zonaHoraria: 'Europe/Madrid', juegosExtra: [], excluir: [], maxLlamadasPorSincronizacion: 5000, maxLlamadasPorDia: 20000, pausaEntreLlamadasMs: 0 };
+const config = { perfil: 'alguien', nombre: 'Alguien', idioma: 'spanish', zonaHoraria: 'Europe/Madrid', juegosExtra: [], excluir: [], maxLlamadasPorSincronizacion: 5000, maxLlamadasPorDia: 20000, maxMinutos: 40, pausaEntreLlamadasMs: 0 };
 const logro = (i, p, t, o) => ({ i, n: `Logro ${i}`, d: `Haz ${i}`, p, t, o });
 const biblioteca = () => [
   { id: 10, n: 'Uno', m: 600, r: T0 - 30 * DIA, logros: [logro('A', 80, T0 - 40 * DIA), logro('B', 40.26, null), logro('C', 1.2, null, true)] },
@@ -52,6 +52,17 @@ test('al jugar, actualiza ese juego sin volver a pedir textos ni porcentajes', a
   await e.lanzar(T0 + DIA + 100);
   assert.deepEqual(e.registro.slice(2).map(x => [x.ruta, x.app]), [['ISteamUserStats/GetPlayerAchievements', 10], ['ISteamUserStats/GetPlayerAchievements', 30]]);
   assert.equal((await e.ver('juegos.json'))[0].u, 2);
+});
+
+test('la ficha de un juego no cambia si sus logros no cambian, y se respeta el tope de tiempo', async () => {
+  const e = await preparar(biblioteca());
+  await e.lanzar();
+  const antes = await readFile(join(e.carpeta, 'logros/20.json'), 'utf8');
+  await e.lanzar(T0 + 40 * DIA);
+  assert.equal(await readFile(join(e.carpeta, 'logros/20.json'), 'utf8'), antes);
+  assert.equal((await e.ver('revisiones.json'))[20].jugador, T0 + 40 * DIA);
+  assert.equal((await e.lanzar(T0 + 80 * DIA, { maxMinutos: -1 })).hechos, 0);
+  assert.equal((await e.ver('juegos.json')).length, 2);
 });
 
 test('detecta logros nuevos en un juego ya completado', async () => {

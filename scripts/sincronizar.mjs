@@ -42,9 +42,11 @@ export function resumir(ficha, juego) {
 }
 
 export async function sincronizar({ config, clave, carpeta, pedir, dormir, base, ahora = Math.floor(Date.now() / 1000), registrar = console.log }) {
-  const rutas = { juegos: join(carpeta, 'juegos.json'), estado: join(carpeta, 'estado.json'), actividad: join(carpeta, 'actividad.json'), logros: join(carpeta, 'logros') };
+  const rutas = { juegos: join(carpeta, 'juegos.json'), estado: join(carpeta, 'estado.json'), actividad: join(carpeta, 'actividad.json'), revisiones: join(carpeta, 'revisiones.json'), logros: join(carpeta, 'logros') };
   const estado = await leer(rutas.estado, {});
   const previos = await leer(rutas.juegos, []);
+  // Cuándo se pidió cada cosa. Va aparte para que la ficha de un juego solo cambie si cambian sus logros.
+  const revisiones = await leer(rutas.revisiones, {});
   const hoy = new Date(ahora * 1000).toISOString().slice(0, 10);
   const usadasHoy = estado.llamadas?.fecha === hoy ? estado.llamadas.total : 0;
   const limite = Math.min(config.maxLlamadasPorSincronizacion, config.maxLlamadasPorDia - usadasHoy);
@@ -66,7 +68,7 @@ export async function sincronizar({ config, clave, carpeta, pedir, dormir, base,
   const fichas = new Map();
   for (const id of juegos.keys()) {
     const f = await leer(join(rutas.logros, `${id}.json`), null);
-    if (f) fichas.set(id, f);
+    if (f) fichas.set(id, { ...f, visto: revisiones[id] ?? { jugador: 0, esquema: 0, global: 0 } });
   }
   const previo = new Map(previos.map(j => [j.id, j]));
 
@@ -82,10 +84,12 @@ export async function sincronizar({ config, clave, carpeta, pedir, dormir, base,
   cola.sort((x, y) => x[0] - y[0] || x[1] - y[1]);
 
   let hechos = 0, fallos = 0, seguidos = 0, publicos = 0;
+  const inicio = Date.now();
   for (const [, , id] of cola) {
+    if (Date.now() - inicio > config.maxMinutos * 60000) { registrar('Tiempo máximo alcanzado. Se sigue en la próxima sincronización.'); break; }
     try {
       const f = await actualizarFicha(steam, steamid, id, juegos.get(id), fichas.get(id), config.idioma, ahora);
-      if (f) { fichas.set(id, f); await guardar(join(rutas.logros, `${id}.json`), f); }
+      if (f) { fichas.set(id, f); await guardar(join(rutas.logros, `${id}.json`), { id: f.id, nombre: f.nombre, logros: f.logros }); }
       else fichas.delete(id);
       hechos++; publicos++; seguidos = 0;
       if (hechos % 50 === 0) registrar(`${hechos} de ${cola.length} juegos revisados`);
@@ -124,6 +128,7 @@ export async function sincronizar({ config, clave, carpeta, pedir, dormir, base,
 
   const pendientes = cola.length - hechos;
   await guardar(rutas.juegos, lista);
+  await guardar(rutas.revisiones, Object.fromEntries([...fichas.values()].map(f => [f.id, f.visto])));
   await guardar(rutas.actividad, resumirActividad(fichas, config.zonaHoraria));
   await guardar(rutas.estado, {
     ultima: ahora, nombre: config.nombre, perfil: config.perfil, biblioteca: biblioteca.length, pendientes,

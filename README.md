@@ -29,6 +29,7 @@ Con Node 22 o superior: copia `.env.example` como `.env`, pon tu clave y ejecuta
 | `juegosExtra` | AppID de juegos que no están en tu biblioteca pero tienen logros tuyos (devueltos, compartidos en familia…). Steam no los incluye en la lista de juegos |
 | `excluir` | AppID de juegos que no quieres publicar. Los que marcas como privados en Steam no se publican; si marcas uno que ya salía, desaparece en 3 días como mucho. Ojo: esta lista también es pública |
 | `maxLlamadasPorSincronizacion`, `maxLlamadasPorDia`, `pausaEntreLlamadasMs` | Límites propios, muy por debajo del de Steam (100.000 al día) |
+| `maxMinutos` | Tope de tiempo de cada sincronización |
 
 La frecuencia está en `.github/workflows/sincronizar.yml`.
 

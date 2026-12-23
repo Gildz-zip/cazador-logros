@@ -126,7 +126,7 @@ export async function sincronizar({ config, clave, carpeta, pedir, dormir, base,
   const enCola = new Set(cola.map(c => c[2]));
   for (const j of lista) if (enCola.has(j.id) && !revisados.has(j.id)) j.m = previo.get(j.id)?.m ?? j.m;
 
-  const pendientes = cola.length - hechos;
+  const pendientes = cola.length - hechos - fallos; // los que dan error se reintentan solos
   await guardar(rutas.juegos, lista);
   await guardar(rutas.revisiones, Object.fromEntries([...fichas.values()].map(f => [f.id, f.visto])));
   await guardar(rutas.actividad, resumirActividad(fichas, config.zonaHoraria));

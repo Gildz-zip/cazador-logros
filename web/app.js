@@ -49,7 +49,7 @@ function alternar(lista, id) {
 
 // ---------- Arte de los juegos ----------
 const CDN = 'https://cdn.akamai.steamstatic.com/';
-const IMG = `${CDN}steamcommunity/public/images/apps/`;
+const IMG = 'https://shared.akamai.steamstatic.com/community_assets/images/apps/'; // aquí están todos los iconos, también los nuevos
 const arte = (id, archivo) => `${CDN}steam/apps/${id}/${archivo}`;
 const iconoJuego = j => j.ico ? `${IMG}${j.id}/${j.ico}.jpg` : '';
 const urlIcono = (id, s) => !s ? '' : /^https:/.test(s) ? s : `${IMG}${id}/${s}`;

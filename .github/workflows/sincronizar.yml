@@ -1,0 +1,68 @@
+name: Sincronizar con Steam y publicar
+
+on:
+  schedule:
+    - cron: "17 */6 * * *" # cada 6 horas (hora UTC)
+  workflow_dispatch:
+  push:
+    branches: [main]
+
+concurrency:
+  group: sincronizar
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  sincronizar:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: main
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+      - name: Comprobar el código
+        run: npm run probar
+      - name: Descargar los datos de Steam
+        # Al subir cambios de la web solo se publica; no se gastan llamadas a Steam.
+        if: github.event_name != 'push'
+        env:
+          STEAM_API_KEY: ${{ secrets.STEAM_API_KEY }}
+        run: npm run sincronizar
+      - name: Guardar los datos
+        if: github.event_name != 'push'
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A web/datos
+          git diff --cached --quiet || git commit -m "Datos de Steam actualizados"
+          git pull --rebase origin main
+          git push origin HEAD:main
+
+  publicar:
+    needs: sincronizar
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: read
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.pages.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: main
+      - uses: actions/configure-pages@v6
+      - uses: actions/upload-pages-artifact@v5
+        with:
+          path: web
+      - id: pages
+        uses: actions/deploy-pages@v5

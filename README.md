@@ -1,0 +1,55 @@
+# Cazador de logros
+
+Web que muestra qué logros de Steam me faltan, cuáles son más fáciles de terminar y cómo avanzo. Se sincroniza sola con mi perfil de Steam cada 6 horas.
+
+- **Objetivos:** los juegos en curso ordenados por el esfuerzo que queda. Cada juego lleva una regla con sus logros pendientes, colocados según lo raros que son.
+- **Ficha de cada juego:** logros pendientes del más común al más raro, los conseguidos con su fecha y enlace a las guías de Steam.
+- **Progreso:** logros por mes y por año, últimos logros y últimos juegos completados.
+- **Más raros:** los 100 logros conseguidos que menos gente tiene.
+
+## Ponerla en marcha
+
+1. En Steam, pon **Detalles de los juegos** en **Público** (Editar perfil > Privacidad).
+2. Consigue tu clave en <https://steamcommunity.com/dev/apikey>. Como dominio puedes poner `TU-USUARIO.github.io`.
+3. En este repositorio, **Settings > Secrets and variables > Actions > New repository secret**. Nombre: `STEAM_API_KEY`. Valor: tu clave.
+4. **Settings > Pages > Source: GitHub Actions**.
+5. **Actions > Sincronizar con Steam y publicar > Run workflow**.
+
+La primera vez tarda más (unas 3 llamadas a Steam por juego, a 4 por segundo como mucho). Si no cabe todo en una vez, guarda lo hecho y sigue en la siguiente.
+
+## Usarla en tu PC
+
+Con Node 22 o superior: copia `.env.example` como `.env`, pon tu clave y ejecuta `npm run sincronizar` y `npm run ver`.
+
+## Ajustes (`config.json`)
+
+| Ajuste | Para qué sirve |
+|---|---|
+| `perfil` | Final de la dirección de tu perfil (`steamcommunity.com/id/…`) o tu SteamID de 17 cifras |
+| `juegosExtra` | AppID de juegos que no están en tu biblioteca pero tienen logros tuyos (devueltos, compartidos en familia…). Steam no los incluye en la lista de juegos |
+| `excluir` | AppID de juegos que no quieres publicar |
+| `maxLlamadasPorSincronizacion`, `maxLlamadasPorDia`, `pausaEntreLlamadasMs` | Límites propios, muy por debajo del de Steam (100.000 al día) |
+
+La frecuencia está en `.github/workflows/sincronizar.yml`.
+
+## Cómo respeta las condiciones de la Steam Web API
+
+[Condiciones de Valve](https://steamcommunity.com/dev/apiterms), resumidas:
+
+| Condición | Qué hace esta web |
+|---|---|
+| Clave confidencial | Solo está en los secretos de GitHub o en `.env`. No llega al navegador, ni al repositorio, ni a los mensajes de error |
+| 100.000 llamadas al día | Tope propio de 20.000. Solo pide lo que ha cambiado y espera cuando Steam lo indica |
+| Datos de un usuario solo a petición suya | Solo se consulta la cuenta del dueño, que es quien pone la clave |
+| Política de privacidad y aviso de lo que se guarda | Página «Datos, privacidad y condiciones» |
+| No aparentar relación con Valve | Aviso en todas las páginas, sin logotipo de Steam |
+| Datos «tal cual», sin garantías | Aviso en la página de condiciones |
+| No poner `nofollow` en los enlaces a Valve | Ningún enlace lo lleva |
+
+No usa páginas ni servicios no documentados de Steam, y solo lee: no puede desbloquear logros.
+
+## Pruebas
+
+`npm run probar`. También se ejecutan antes de cada sincronización.
+
+Tipografía: [Sofia Sans](https://github.com/lettersoup/Sofia-Sans), con licencia OFL (`web/fuentes/OFL.txt`).

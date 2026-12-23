@@ -1,0 +1,35 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Cazador de logros</title>
+<meta name="description" content="Qué logros de Steam me faltan, ordenados por lo que cuesta conseguirlos.">
+<meta name="theme-color" content="#17352E">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%2317352E'/%3E%3Cpath d='M7 9v14M13 13v10M19 9v14M25 5v18' stroke='%23F2C45A' stroke-width='3' stroke-linecap='round'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="estilo.css">
+</head>
+<body>
+<a class="saltar" href="#contenido">Saltar al contenido</a>
+<header class="cabecera">
+  <div class="ancho">
+    <a class="marca" href="#/">Cazador de logros</a>
+    <nav aria-label="Secciones">
+      <a href="#/" data-ruta="">Objetivos</a>
+      <a href="#/progreso" data-ruta="progreso">Progreso</a>
+      <a href="#/raros" data-ruta="raros">Más raros</a>
+    </nav>
+    <p class="sincro" id="sincro"></p>
+  </div>
+</header>
+<main id="contenido" class="ancho" tabindex="-1"><p class="cargando">Cargando tus juegos…</p></main>
+<footer class="pie">
+  <div class="ancho">
+    <p>Datos de <a href="https://store.steampowered.com/" target="_blank" rel="noopener">Steam</a> obtenidos con la <a href="https://steamcommunity.com/dev" target="_blank" rel="noopener">Steam Web API</a>. Web personal, sin relación con Valve ni respaldada por ella. Steam es una marca de Valve Corporation.</p>
+    <p><a href="#/datos">Datos, privacidad y condiciones</a></p>
+  </div>
+</footer>
+<div class="globo" id="globo" role="status" hidden></div>
+<script src="app.js"></script>
+</body>
+</html>

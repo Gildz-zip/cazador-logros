@@ -1,0 +1,132 @@
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { mkdtemp, readFile, readdir } from 'node:fs/promises';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { esfuerzo, sincronizar } from '../scripts/sincronizar.mjs';
+import { steamSimulado } from './steam-simulado.mjs';
+
+const DIA = 86400, T0 = 1_800_000_000;
+const config = { perfil: 'alguien', nombre: 'Alguien', idioma: 'spanish', zonaHoraria: 'Europe/Madrid', juegosExtra: [], excluir: [], maxLlamadasPorSincronizacion: 5000, maxLlamadasPorDia: 20000, pausaEntreLlamadasMs: 0 };
+const logro = (i, p, t, o) => ({ i, n: `Logro ${i}`, d: `Haz ${i}`, p, t, o });
+const biblioteca = () => [
+  { id: 10, n: 'Uno', m: 600, r: T0 - 30 * DIA, logros: [logro('A', 80, T0 - 40 * DIA), logro('B', 40.26, null), logro('C', 1.2, null, true)] },
+  { id: 20, n: 'Dos', m: 60, r: T0 - 90 * DIA, logros: [logro('A', 50, T0 - 95 * DIA), logro('B', 0.4, T0 - 91 * DIA)] },
+  { id: 30, n: 'Sin logros', m: 5, r: T0 - 200 * DIA, logros: null },
+  { id: 40, n: 'Sin jugar', m: 0, r: 0, logros: [logro('A', 50, null)] },
+];
+const preparar = async (juegos, opciones) => {
+  const carpeta = await mkdtemp(join(tmpdir(), 'logros-'));
+  const s = steamSimulado({ juegos, ...opciones });
+  const lanzar = (ahora = T0, extra = {}) => sincronizar({ config: { ...config, ...extra }, clave: 'SECRETA', carpeta, pedir: s.pedir, dormir: async () => {}, ahora, registrar: () => {} });
+  const ver = async n => JSON.parse(await readFile(join(carpeta, n), 'utf8'));
+  return { ...s, carpeta, lanzar, ver };
+};
+
+test('la primera sincronización guarda juegos, logros y actividad', async () => {
+  const e = await preparar(biblioteca());
+  await e.lanzar();
+  const [uno, dos, ...resto] = await e.ver('juegos.json');
+  assert.equal(resto.length, 0, 'ni el juego sin logros ni el que no se ha jugado');
+  assert.deepEqual([uno.u, uno.c, uno.p], [1, 3, [40.3, 1.2]]);
+  assert.deepEqual([dos.u, dos.c, dos.e, dos.l], [2, 2, 0, T0 - 91 * DIA]);
+  const f = await e.ver('logros/10.json');
+  assert.deepEqual([f.logros[2].o, f.logros[2].d, f.logros[2].t, f.logros[0].ico], [1, '', null, 'a.jpg']);
+  const a = await e.ver('actividad.json');
+  assert.equal(a.raros[0].p, 0.4);
+  assert.equal(Object.values(a.meses).reduce((x, y) => x + y), 3);
+});
+
+test('si no cambia nada, solo pide el perfil y la lista de juegos', async () => {
+  const e = await preparar(biblioteca());
+  await e.lanzar();
+  const r = await e.lanzar(T0 + DIA);
+  assert.equal(r.llamadas, 2);
+});
+
+test('al jugar, actualiza ese juego sin volver a pedir textos ni porcentajes', async () => {
+  const juegos = biblioteca(), e = await preparar(juegos);
+  await e.lanzar();
+  juegos[0].m += 30; juegos[0].r = T0 + DIA; juegos[0].logros[1].t = T0 + DIA;
+  e.registro.length = 0;
+  await e.lanzar(T0 + DIA + 100);
+  assert.deepEqual(e.registro.slice(2).map(x => [x.ruta, x.app]), [['ISteamUserStats/GetPlayerAchievements', 10]]);
+  assert.equal((await e.ver('juegos.json'))[0].u, 2);
+});
+
+test('detecta logros nuevos en un juego ya completado', async () => {
+  const juegos = biblioteca(), e = await preparar(juegos);
+  await e.lanzar();
+  juegos[1].logros.push(logro('DLC', 3, null));
+  await e.lanzar(T0 + 15 * DIA);
+  const dos = (await e.ver('juegos.json')).find(j => j.id === 20);
+  assert.deepEqual([dos.u, dos.c], [2, 3]);
+});
+
+test('respeta el límite, guarda lo hecho y sigue la próxima vez', async () => {
+  const juegos = Array.from({ length: 10 }, (_, i) => ({ id: i + 1, n: `J${i}`, m: 10, r: T0 - 100 * DIA, logros: [logro('A', 10, null)] }));
+  const e = await preparar(juegos);
+  const r = await e.lanzar(T0, { maxLlamadasPorSincronizacion: 11 });
+  assert.deepEqual([r.llamadas, r.hechos, r.pendientes], [11, 3, 7]);
+  assert.equal((await e.lanzar(T0 + 60)).pendientes, 0);
+  assert.equal((await e.ver('juegos.json')).length, 10);
+});
+
+test('el límite diario suma todas las sincronizaciones del día', async () => {
+  const e = await preparar(biblioteca());
+  await e.lanzar(T0, { maxLlamadasPorDia: 12 });
+  const antes = e.registro.length;
+  assert.equal((await e.lanzar(T0 + 60, { maxLlamadasPorDia: 12 })).llamadas, 0);
+  assert.equal(e.registro.length, antes);
+});
+
+test('un juego que se queda a medias por el límite se vuelve a revisar', async () => {
+  const juegos = Array.from({ length: 10 }, (_, i) => ({ id: i + 1, n: `J${i}`, m: 10, r: T0 - 100 * DIA, logros: [logro('A', 10, null)] }));
+  const e = await preparar(juegos);
+  await e.lanzar();
+  for (const j of juegos) { j.m = 20; j.logros[0].t = T0; }
+  await e.lanzar(T0 + DIA, { maxLlamadasPorSincronizacion: 10 });
+  assert.equal((await e.ver('juegos.json')).filter(j => j.u === 1).length, 8);
+  await e.lanzar(T0 + DIA + 60);
+  assert.equal((await e.ver('juegos.json')).filter(j => j.u === 1).length, 10);
+});
+
+test('reintenta si Steam pide esperar y no filtra la clave en los errores', async () => {
+  const e = await preparar(biblioteca(), { fallos: { 'IPlayerService/GetOwnedGames': [429, 503] } });
+  await e.lanzar();
+  assert.equal(e.registro.filter(x => x.ruta === 'IPlayerService/GetOwnedGames').length, 3);
+  const g = await preparar(biblioteca(), { fallos: { 'IPlayerService/GetOwnedGames': ['red', 'red', 'red', 'red'] } });
+  await assert.rejects(g.lanzar(), x => /Sin respuesta/.test(x.message) && !JSON.stringify([x.message, x.stack]).includes('SECRETA'));
+});
+
+test('avisa con claridad de clave rechazada, perfil privado y perfil inexistente', async () => {
+  await assert.rejects((await preparar(biblioteca(), { fallos: { 'ISteamUser/ResolveVanityURL': [403] } })).lanzar(), /clave/);
+  await assert.rejects((await preparar(biblioteca(), { privado: true })).lanzar(), /Público/);
+  await assert.rejects((await preparar(biblioteca())).lanzar(T0, { perfil: 'nadie' }), /No existe/);
+});
+
+test('no borra nada si la biblioteca llega a medias, y sí respeta «excluir»', async () => {
+  const juegos = biblioteca(), e = await preparar(juegos);
+  await e.lanzar();
+  const quitados = juegos.splice(1, 3);
+  await assert.rejects(e.lanzar(T0 + DIA), /No se cambia nada/);
+  assert.equal((await readdir(join(e.carpeta, 'logros'))).length, 2);
+  juegos.push(...quitados);
+  await e.lanzar(T0 + DIA, { excluir: [10] });
+  assert.deepEqual(await readdir(join(e.carpeta, 'logros')), ['20.json']);
+});
+
+test('los datos publicados no contienen ni la clave ni el SteamID', async () => {
+  const e = await preparar(biblioteca());
+  await e.lanzar();
+  for (const n of ['juegos.json', 'estado.json', 'actividad.json', 'logros/10.json']) {
+    assert.doesNotMatch(JSON.stringify(await e.ver(n)), /SECRETA|7656119/);
+  }
+});
+
+test('un logro común pendiente cuesta menos que uno raro', () => {
+  assert.ok(esfuerzo([40], 80) < esfuerzo([1], 80));
+  assert.ok(esfuerzo([40], 80) < esfuerzo([40, 40], 80));
+  assert.ok(esfuerzo([2, 2, 2], 80) < esfuerzo([0.1], 80), 'tres poco comunes antes que uno rarísimo');
+  assert.equal(esfuerzo([], 80), 0);
+});

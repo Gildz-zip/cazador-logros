@@ -1,0 +1,11 @@
+{
+  "perfil": "gildzz",
+  "nombre": "Gildz",
+  "idioma": "spanish",
+  "zonaHoraria": "Europe/Madrid",
+  "juegosExtra": [],
+  "excluir": [],
+  "maxLlamadasPorSincronizacion": 5000,
+  "maxLlamadasPorDia": 20000,
+  "pausaEntreLlamadasMs": 250
+}

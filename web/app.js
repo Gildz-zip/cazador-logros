@@ -112,10 +112,24 @@ async function ambientar(j, forma = '') {
   if (img) { img.alt = ''; if (borrosa) img.className = 'borrosa'; f.append(img); img.getBoundingClientRect(); img.classList.add('ver'); }
   viejas.forEach(v => { v.classList.remove('ver'); setTimeout(() => v.remove(), 650); });
 }
+// Muchos logotipos son negros porque van sobre arte claro: esos necesitan un halo para leerse aquí.
+function logoOscuro(i) {
+  try {
+    const x = Object.assign(document.createElement('canvas'), { width: 60, height: 30 }).getContext('2d', { willReadFrequently: true });
+    x.drawImage(i, 0, 0, 60, 30);
+    const d = x.getImageData(0, 0, 60, 30).data; let oscuros = 0, total = 0;
+    for (let k = 0; k < d.length; k += 4) if (d[k + 3] > 120) { total++; if (.21 * d[k] + .72 * d[k + 1] + .07 * d[k + 2] < 62) oscuros++; }
+    return total > 0 && oscuros / total > .42;
+  } catch { return false; }
+}
 // Logotipo del juego; si no tiene, su nombre.
 function ponerLogo(caja, j) {
   caja.innerHTML = '';
-  cargar(arte(j.id, 'logo.png')).then(i => { i.alt = j.n; if (caja.isConnected && !caja.firstChild) caja.append(i); }).catch(() => { caja.innerHTML = `<b>${esc(j.n)}</b>`; });
+  const pedido = caja.pedido = j.id;
+  cargar(`${arte(j.id, 'logo.png')}?t=1`, true).then(i => {
+    if (!caja.isConnected || caja.pedido !== pedido) return;
+    i.alt = j.n; if (logoOscuro(i)) i.className = 'oscuro'; caja.replaceChildren(i);
+  }).catch(() => { if (caja.pedido === pedido) caja.innerHTML = `<b>${esc(j.n)}</b>`; });
 }
 
 // ---------- Piezas ----------
@@ -220,7 +234,13 @@ function vistaInicio(main) {
     ${actividad.raros.length ? tira('Tus logros más raros', rarosPorJuego().slice(0, 24).map(l => `<a href="#/juego/${l.g}" title="${esc(porId.get(l.g)?.n)}">${ico(l.g, l)}<h3>${esc(l.n)}</h3><p>${pct(l.p)}</p></a>`).join(''), '<a class="enlace" href="#/raros">Ver la vitrina</a>', 'estante') : ''}
     ${hechos.length ? `<section class="mural"><div class="losas" aria-hidden="true">${Array.from({ length: cuantos }, (_, i) => vertical(hechos[i % hechos.length])).join('')}</div>
       <div class="dicho ancho"><p class="cifra" style="margin:0">${num(hechos.length)}</p><h2>${hechos.length === 1 ? 'juego completado' : 'juegos completados'}</h2><p>Llevas ${plural(juegos.reduce((s, j) => s + j.u, 0), 'logro', 'logros')} y una media del ${num(media, 1)} % en los ${num(empezados.length)} juegos que has empezado.</p><a class="boton" href="#/biblioteca/completados">Ver los completados</a></div></section>` : ''}`;
-  if (lista.length) pintarElegido(lista.find(j => j.id === elegidoId) ?? lista[0]); else ambientar(null);
+  // Se abre con el que estás jugando ahora, si es de los que te quedan cerca.
+  const actual = [...lista].sort(ORDENES.reciente[1])[0];
+  if (lista.length) {
+    pintarElegido(lista.find(j => j.id === elegidoId) ?? (fij.length ? lista[0] : actual));
+    const b = $('.elegir[aria-pressed=true]', main), c = b.parentElement;
+    if (b.offsetLeft > c.clientWidth - 200) c.scrollTo({ left: b.offsetLeft - 200, behavior: 'instant' });
+  } else ambientar(null);
   $$('.carril', main).forEach(c => c.onkeydown = e => {
     const d = { ArrowRight: 1, ArrowLeft: -1 }[e.key], hijo = d && document.activeElement.closest('.carril > *');
     const s = hijo && (d > 0 ? hijo.nextElementSibling : hijo.previousElementSibling);

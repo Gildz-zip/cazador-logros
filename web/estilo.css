@@ -81,6 +81,7 @@ nav a[aria-current]{opacity:1;background:var(--texto);color:var(--tinta);font-we
 .elegido{min-height:min(53vh,560px);display:flex;flex-direction:column;justify-content:flex-end;padding-top:3vh}
 .logo{height:clamp(84px,14vh,140px);display:flex;align-items:flex-end;margin-bottom:22px}
 .logo img{max-height:100%;max-width:min(440px,78vw);object-fit:contain;object-position:left bottom;filter:drop-shadow(0 3px 18px rgb(0 0 0/.55))}
+.logo img.oscuro{filter:drop-shadow(0 0 1px #fff) drop-shadow(0 0 1px #fff) drop-shadow(0 0 16px rgb(255 255 255/.55))}
 .logo b{font-weight:850;font-stretch:120%;font-size:clamp(1.9rem,4vw,3.2rem);line-height:1;letter-spacing:-.02em;max-width:16ch;text-wrap:balance}
 .elegido h1{font-size:clamp(2.3rem,5.6vw,4.7rem)}
 .marcador{display:grid;grid-template-columns:minmax(0,380px) auto;align-items:center;gap:8px 18px;margin:18px 0}

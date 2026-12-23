@@ -37,11 +37,11 @@ test('la primera sincronización guarda juegos, logros y actividad', async () =>
   assert.equal(Object.values(a.meses).reduce((x, y) => x + y), 3);
 });
 
-test('si no cambia nada, solo pide el perfil y la lista de juegos', async () => {
+test('si no cambia nada, solo pide el perfil, la lista y los juegos sin ficha', async () => {
   const e = await preparar(biblioteca());
   await e.lanzar();
   const r = await e.lanzar(T0 + DIA);
-  assert.equal(r.llamadas, 2);
+  assert.equal(r.llamadas, 3);
 });
 
 test('al jugar, actualiza ese juego sin volver a pedir textos ni porcentajes', async () => {
@@ -50,7 +50,7 @@ test('al jugar, actualiza ese juego sin volver a pedir textos ni porcentajes', a
   juegos[0].m += 30; juegos[0].r = T0 + DIA; juegos[0].logros[1].t = T0 + DIA;
   e.registro.length = 0;
   await e.lanzar(T0 + DIA + 100);
-  assert.deepEqual(e.registro.slice(2).map(x => [x.ruta, x.app]), [['ISteamUserStats/GetPlayerAchievements', 10]]);
+  assert.deepEqual(e.registro.slice(2).map(x => [x.ruta, x.app]), [['ISteamUserStats/GetPlayerAchievements', 10], ['ISteamUserStats/GetPlayerAchievements', 30]]);
   assert.equal((await e.ver('juegos.json'))[0].u, 2);
 });
 
@@ -122,6 +122,28 @@ test('los datos publicados no contienen ni la clave ni el SteamID', async () => 
   for (const n of ['juegos.json', 'estado.json', 'actividad.json', 'logros/10.json']) {
     assert.doesNotMatch(JSON.stringify(await e.ver(n)), /SECRETA|7656119/);
   }
+});
+
+test('un juego privado se salta sin publicarlo ni nombrarlo, y desaparece si antes era público', async () => {
+  const juegos = biblioteca(), e = await preparar(juegos);
+  juegos[0].privado = true;
+  const mensajes = [];
+  await sincronizar({ config, clave: 'x', carpeta: e.carpeta, pedir: e.pedir, dormir: async () => {}, ahora: T0, registrar: m => mensajes.push(m) });
+  assert.deepEqual((await e.ver('juegos.json')).map(j => j.id), [20]);
+  assert.doesNotMatch(JSON.stringify([mensajes, await e.ver('estado.json'), await e.ver('actividad.json')]), /"10"|Uno|privad/);
+  juegos[0].privado = false; juegos[1].privado = true; juegos[1].m += 5;
+  await e.lanzar(T0 + DIA);
+  assert.deepEqual((await e.ver('juegos.json')).map(j => j.id), [10]);
+  assert.deepEqual(await readdir(join(e.carpeta, 'logros')), ['10.json']);
+});
+
+test('si todos los juegos son privados, avisa y no borra lo que había', async () => {
+  const juegos = Array.from({ length: 15 }, (_, i) => ({ id: i + 1, n: `J${i}`, m: 10, r: T0 - 100 * DIA, logros: [logro('A', 10, null)] }));
+  const e = await preparar(juegos);
+  await e.lanzar();
+  for (const j of juegos) j.privado = true;
+  await assert.rejects(e.lanzar(T0 + 4 * DIA), /privacidad de tu perfil/);
+  assert.equal((await readdir(join(e.carpeta, 'logros'))).length, 15);
 });
 
 test('un logro común pendiente cuesta menos que uno raro', () => {

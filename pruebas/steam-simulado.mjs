@@ -11,6 +11,7 @@ export function steamSimulado({ juegos, privado = false, fallos = {} }) {
       case 'ISteamUser/ResolveVanityURL': return json(200, { response: q.get('vanityurl') === 'nadie' ? { success: 42 } : { success: 1, steamid: '76561190000000000' } });
       case 'IPlayerService/GetOwnedGames': return json(200, { response: privado ? {} : { game_count: juegos.length, games: juegos.filter(x => !x.ajeno).map(x => ({ appid: x.id, name: x.n, playtime_forever: x.m, rtime_last_played: x.r, img_icon_url: 'abc', has_community_visible_stats: true })) } });
       case 'ISteamUserStats/GetPlayerAchievements':
+        if (j.privado) return json(403, { playerstats: { error: 'Profile is not public', success: false } });
         if (!j.logros) return json(400, { playerstats: { error: 'Requested app has no stats', success: false } });
         return json(200, { playerstats: { gameName: j.n, success: true, achievements: j.logros.map(l => ({ apiname: l.i, achieved: l.t ? 1 : 0, unlocktime: l.t || 0, name: l.n, description: l.o ? '' : l.d })) } });
       case 'ISteamUserStats/GetSchemaForGame':

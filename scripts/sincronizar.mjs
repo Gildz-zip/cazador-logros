@@ -5,11 +5,11 @@ import { mkdir, readFile, readdir, rename, rm, writeFile } from 'node:fs/promise
 import { existsSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { ErrorSteam, LimiteAlcanzado, Steam } from './steam.mjs';
+import { ErrorSteam, LimiteAlcanzado, NoPublico, Steam } from './steam.mjs';
 
 const RAIZ = join(dirname(fileURLToPath(import.meta.url)), '..');
 const H = 3600, D = 24 * H;
-const VIGENCIA = { jugador: 14 * D, global: 7 * D, globalCompleto: 30 * D, esquema: 30 * D };
+const VIGENCIA = { jugador: 3 * D, global: 7 * D, globalCompleto: 30 * D, esquema: 30 * D };
 
 const leer = async (ruta, defecto) => existsSync(ruta) ? JSON.parse(await readFile(ruta, 'utf8')) : defecto;
 async function guardar(ruta, datos) {
@@ -68,14 +68,12 @@ export async function sincronizar({ config, clave, carpeta, pedir, dormir, base,
     const f = await leer(join(rutas.logros, `${id}.json`), null);
     if (f) fichas.set(id, f);
   }
-  const sinLogros = new Map(Object.entries(estado.sinLogros ?? {}).map(([id, t]) => [Number(id), t]));
   const previo = new Map(previos.map(j => [j.id, j]));
 
   // Orden: primero lo que has jugado, luego lo nuevo y, por último, lo que lleva más tiempo sin revisarse.
-  const cola = [];
+  const cola = [], privados = [];
   for (const [id, j] of juegos) {
     const f = fichas.get(id), a = previo.get(id);
-    if (sinLogros.has(id)) { if (ahora - sinLogros.get(id) > VIGENCIA.esquema) cola.push([1, sinLogros.get(id), id]); continue; }
     if (!f) { cola.push([1, -(j.rtime_last_played ?? 0), id]); continue; }
     const jugado = j.playtime_forever != null && (a?.m !== j.playtime_forever || (j.rtime_last_played ?? 0) > f.visto.jugador - 2 * D);
     if (jugado) cola.push([0, -(j.rtime_last_played ?? 0), id]);
@@ -83,23 +81,35 @@ export async function sincronizar({ config, clave, carpeta, pedir, dormir, base,
   }
   cola.sort((x, y) => x[0] - y[0] || x[1] - y[1]);
 
-  let hechos = 0, fallos = 0, seguidos = 0;
+  let hechos = 0, fallos = 0, seguidos = 0, publicos = 0;
   for (const [, , id] of cola) {
     try {
       const f = await actualizarFicha(steam, steamid, id, juegos.get(id), fichas.get(id), config.idioma, ahora);
-      if (f) { fichas.set(id, f); sinLogros.delete(id); await guardar(join(rutas.logros, `${id}.json`), f); }
-      else { sinLogros.set(id, ahora); fichas.delete(id); }
-      hechos++; seguidos = 0;
+      if (f) { fichas.set(id, f); await guardar(join(rutas.logros, `${id}.json`), f); }
+      else fichas.delete(id);
+      hechos++; publicos++; seguidos = 0;
       if (hechos % 50 === 0) registrar(`${hechos} de ${cola.length} juegos revisados`);
     } catch (e) {
       if (e instanceof LimiteAlcanzado) break;
+      if (e instanceof NoPublico) {
+        // Un juego privado no se publica ni se menciona: el registro y los datos del repositorio los ve cualquiera.
+        privados.push(id); hechos++;
+        if (!publicos && privados.length >= 10) break;
+        continue;
+      }
       if (!(e instanceof ErrorSteam) || e.estado === 401 || e.estado === 403) throw e;
       fallos++;
       if (++seguidos >= 5) { registrar('Steam falla de forma repetida. Se deja el resto para la próxima vez.'); break; }
     }
   }
 
-  // Los juegos que ya no están en la biblioteca dejan de publicarse.
+  // Si no hay ni un solo juego visible, lo privado es el perfil. Se para sin tocar lo que ya hubiera.
+  if (privados.length && !publicos && (privados.length >= 10 || privados.length === cola.length && !fichas.size)) {
+    throw new ErrorSteam('Steam no deja ver tus logros. Pon «Mi perfil» y «Detalles de los juegos» en Público en la privacidad de tu perfil.', 403);
+  }
+  for (const id of privados) fichas.delete(id);
+
+  // Los juegos que ya no están en la biblioteca, o que ahora son privados, dejan de publicarse.
   if (existsSync(rutas.logros)) {
     for (const nombre of await readdir(rutas.logros)) {
       if (nombre.endsWith('.json') && !fichas.has(Number(nombre.slice(0, -5)))) await rm(join(rutas.logros, nombre));
@@ -117,7 +127,7 @@ export async function sincronizar({ config, clave, carpeta, pedir, dormir, base,
   await guardar(rutas.actividad, resumirActividad(fichas, config.zonaHoraria));
   await guardar(rutas.estado, {
     ultima: ahora, nombre: config.nombre, perfil: config.perfil, biblioteca: biblioteca.length, pendientes,
-    llamadas: { fecha: hoy, total: usadasHoy + steam.llamadas }, sinLogros: Object.fromEntries(sinLogros),
+    llamadas: { fecha: hoy, total: usadasHoy + steam.llamadas },
   });
   registrar(`Listo: ${hechos} juegos revisados, ${fallos} con error, ${pendientes} pendientes, ${steam.llamadas} llamadas a Steam.`);
   return { llamadas: steam.llamadas, hechos, fallos, pendientes };

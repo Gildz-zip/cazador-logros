@@ -5,6 +5,7 @@ const BASE = 'https://api.steampowered.com';
 const REINTENTABLES = new Set([429, 500, 502, 503, 504]);
 
 export class LimiteAlcanzado extends Error {}
+export class NoPublico extends Error {}
 export class ErrorSteam extends Error {
   constructor(mensaje, estado) { super(mensaje); this.estado = estado; }
 }
@@ -70,16 +71,15 @@ export class Steam {
     return c.response.games;
   }
 
-  // Devuelve null si el juego no tiene logros.
+  // Devuelve null si el juego no tiene logros. Lanza NoPublico si el juego está marcado como privado
+  // o si lo es todo el perfil: Steam contesta lo mismo en los dos casos.
   async logrosJugador(steamid, appid, idioma) {
     const ruta = 'ISteamUserStats/GetPlayerAchievements/v1';
     const { estado, cuerpo } = await this.#llamar(ruta, { steamid, appid, l: idioma }, true);
     const p = cuerpo?.playerstats;
     if (p?.success && Array.isArray(p.achievements)) return { nombre: p.gameName, logros: p.achievements };
     if (p?.success) return null;
-    if (p?.error && /not public/i.test(p.error)) {
-      throw new ErrorSteam('Tu perfil no es público. Pon «Detalles de los juegos» en Público en la privacidad de tu perfil.', 403);
-    }
+    if (p?.error && /not public/i.test(p.error)) throw new NoPublico();
     if (p?.error && estado === 400) return null;
     this.#exigir({ estado, cuerpo: null }, ruta);
   }

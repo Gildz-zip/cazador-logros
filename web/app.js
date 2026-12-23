@@ -182,6 +182,8 @@ const VER = {
   descartados: ['Descartados', descartado],
   todos: ['Todos', () => true],
 };
+// El más raro de cada juego, para que uno solo no acapare la portada.
+const rarosPorJuego = () => { const vistos = new Set(); return actividad.raros.filter(l => !vistos.has(l.g) && vistos.add(l.g)); };
 const pendientesDe = f => f.logros.filter(l => l.t === null).sort((a, b) => (b.p ?? -1) - (a.p ?? -1));
 
 // ---------- Inicio ----------
@@ -215,7 +217,7 @@ function vistaInicio(main) {
   main.innerHTML = `${lista.length ? '<section class="elegido ancho" aria-label="Juego elegido" aria-live="polite"></section>' : '<section class="pagina ancho"><h1>No te queda nada pendiente</h1><p class="entrada">Todos tus juegos empezados están completados o descartados.</p></section>'}
     ${lista.length ? tira(fij.length ? 'Fijados y más fáciles de terminar' : 'Los más fáciles de terminar', lista.map(j => `<button type="button" class="elegir" data-id="${j.id}" aria-label="${esc(j.n)}: ${plural(j.c - j.u, 'logro pendiente', 'logros pendientes')}">${vertical(j)}${barra(j)}<small>${j.c - j.u === 1 ? 'Falta' : 'Faltan'} ${num(j.c - j.u)}</small></button>`).join(''), '<a class="enlace" href="#/biblioteca">Ver la biblioteca</a>') : ''}
     ${seguir.length ? tira('Sigue por donde lo dejaste', seguir.map(j => `<a class="apaisada" href="#/juego/${j.id}">${apaisada(j)}<h3>${esc(j.n)}</h3><p>${j.c - j.u === 1 ? 'Falta 1 logro' : `Faltan ${num(j.c - j.u)} logros`}, ${jugado(j.m)}</p></a>`).join('')) : ''}
-    ${actividad.raros.length ? tira('Tus logros más raros', actividad.raros.slice(0, 24).map(l => `<a href="#/juego/${l.g}" title="${esc(porId.get(l.g)?.n)}">${ico(l.g, l)}<h3>${esc(l.n)}</h3><p>${pct(l.p)}</p></a>`).join(''), '<a class="enlace" href="#/raros">Ver la vitrina</a>', 'estante') : ''}
+    ${actividad.raros.length ? tira('Tus logros más raros', rarosPorJuego().slice(0, 24).map(l => `<a href="#/juego/${l.g}" title="${esc(porId.get(l.g)?.n)}">${ico(l.g, l)}<h3>${esc(l.n)}</h3><p>${pct(l.p)}</p></a>`).join(''), '<a class="enlace" href="#/raros">Ver la vitrina</a>', 'estante') : ''}
     ${hechos.length ? `<section class="mural"><div class="losas" aria-hidden="true">${Array.from({ length: cuantos }, (_, i) => vertical(hechos[i % hechos.length])).join('')}</div>
       <div class="dicho ancho"><p class="cifra" style="margin:0">${num(hechos.length)}</p><h2>${hechos.length === 1 ? 'juego completado' : 'juegos completados'}</h2><p>Llevas ${plural(juegos.reduce((s, j) => s + j.u, 0), 'logro', 'logros')} y una media del ${num(media, 1)} % en los ${num(empezados.length)} juegos que has empezado.</p><a class="boton" href="#/biblioteca/completados">Ver los completados</a></div></section>` : ''}`;
   if (lista.length) pintarElegido(lista.find(j => j.id === elegidoId) ?? lista[0]); else ambientar(null);
@@ -389,13 +391,13 @@ function vistaProgreso(main) {
 
 // ---------- Vitrina ----------
 function vistaRaros(main) {
-  const r = actividad.raros;
+  const r = actividad.raros, podio = rarosPorJuego().slice(0, 3);
   if (!r.length) { ambientar(null); main.innerHTML = '<section class="pagina ancho"><h1>La vitrina está vacía</h1><p class="entrada">Aquí saldrán los logros que consigas y tenga menos gente.</p></section>'; return; }
   ambientar(porId.get(r[0].g), 'solo');
   main.innerHTML = `<section class="pagina ancho"><h1>Tu vitrina</h1><p class="entrada">Los ${num(r.length)} logros que has conseguido y que menos jugadores de Steam tienen. El porcentaje es sobre todos los que poseen el juego.</p>
-    <div class="podio">${r.slice(0, 3).map(l => `<a href="#/juego/${l.g}"><img src="${arte(l.g, 'library_hero.jpg')}" alt="">${ico(l.g, l)}<h2>${esc(l.n)}</h2><p>${esc(porId.get(l.g)?.n ?? '')}</p><p class="cifra">${pct(l.p)}</p></a>`).join('')}</div>
+    <div class="podio">${podio.map(l => `<a href="#/juego/${l.g}"><img src="${arte(l.g, 'library_hero.jpg')}" alt="">${ico(l.g, l)}<h2>${esc(l.n)}</h2><p>${esc(porId.get(l.g)?.n ?? '')}</p><p class="cifra">${pct(l.p)}</p></a>`).join('')}</div>
     <ul class="logros"></ul></section>`;
-  porTandas($('.logros', main), r.slice(3), l => logro(l, { conFecha: true }), 48);
+  porTandas($('.logros', main), r.filter(l => !podio.includes(l)), l => logro(l, { conFecha: true }), 48);
 }
 
 // ---------- Datos, privacidad y condiciones ----------

@@ -34,6 +34,7 @@ test('la primera sincronización guarda juegos, logros y actividad', async () =>
   assert.deepEqual([f.logros[2].o, f.logros[2].d, f.logros[2].t, f.logros[0].ico], [1, '', null, 'a.jpg']);
   const a = await e.ver('actividad.json');
   assert.equal(a.raros[0].p, 0.4);
+  assert.deepEqual(a.porJuego.map(l => [l.g, l.p]), [[20, 0.4], [10, 80]]);
   assert.equal(Object.values(a.meses).reduce((x, y) => x + y), 3);
 });
 

@@ -182,10 +182,12 @@ export function resumirActividad(fichas, zona) {
     if (l.t > 0) { const k = mes.format(l.t * 1000).slice(0, 7); meses[k] = (meses[k] ?? 0) + 1; }
     todos.push({ g: f.id, i: l.i, n: l.n, d: l.d, ico: l.ico, p: l.p, t: l.t });
   }
+  const raros = todos.filter(l => l.p != null).sort((a, b) => a.p - b.p || b.t - a.t), vistos = new Set();
   return {
     meses: Object.fromEntries(Object.entries(meses).sort()),
     recientes: todos.filter(l => l.t > 0).sort((a, b) => b.t - a.t).slice(0, 60),
-    raros: todos.filter(l => l.p != null).sort((a, b) => a.p - b.p || b.t - a.t).slice(0, 100),
+    raros: raros.slice(0, 100),
+    porJuego: raros.filter(l => !vistos.has(l.g) && vistos.add(l.g)).slice(0, 40), // el más raro de cada juego
   };
 }
 

@@ -106,7 +106,8 @@ async function ambientar(j, forma = '') {
   tonoDe(j).then(t => { if (mi === ambiente) { document.documentElement.style.setProperty('--h', t.h); document.documentElement.style.setProperty('--c', t.c); } });
   if (forma === 'solo') return;
   let borrosa = false;
-  const img = await cargar(arte(j.id, 'library_hero.jpg')).catch(() => { borrosa = true; return cargar(arte(j.id, 'header.jpg')); }).catch(() => null);
+  const grande = innerWidth * (devicePixelRatio || 1) > 2000 ? cargar(arte(j.id, 'library_hero_2x.jpg')) : Promise.reject();
+  const img = await grande.catch(() => cargar(arte(j.id, 'library_hero.jpg'))).catch(() => { borrosa = true; return cargar(arte(j.id, 'header.jpg')); }).catch(() => null);
   if (mi !== ambiente) return;
   const viejas = $$('img', f);
   if (img) { img.alt = ''; if (borrosa) img.className = 'borrosa'; f.append(img); img.getBoundingClientRect(); img.classList.add('ver'); }
@@ -177,7 +178,20 @@ function mostrarGlobo(x, y, html) {
   globo.style.left = `${Math.max(8, Math.min(innerWidth - r.width - 8, x - r.width / 2))}px`;
   globo.style.top = `${y - r.height - 12 < 8 ? y + 18 : y - r.height - 12}px`;
 }
+// Cuánto ha crecido la base respecto a los 16 px habituales.
+const rem = () => parseFloat(getComputedStyle(document.documentElement).fontSize) / 16;
 const ocultarGlobo = () => { globo.hidden = true; };
+
+// Flechas de una tira: solo si hay carátulas fuera de la vista, y apagadas al llegar a cada extremo.
+const medidor = new ResizeObserver(es => es.forEach(e => ajustarFlechas(e.target)));
+function ajustarFlechas(c) {
+  const t = c.closest('.tira'), max = c.scrollWidth - c.clientWidth;
+  if (!t) return;
+  t.classList.toggle('desborda', max > 4);
+  $('[data-mover="-1"]', t).disabled = c.scrollLeft < 4;
+  $('[data-mover="1"]', t).disabled = c.scrollLeft > max - 4;
+}
+const vigilarTiras = main => $$('.carril', main).forEach(c => { medidor.observe(c); c.addEventListener('scroll', () => ajustarFlechas(c), { passive: true }); });
 
 // ---------- Listas y orden ----------
 const ORDENES = {
@@ -197,7 +211,7 @@ const VER = {
   todos: ['Todos', () => true],
 };
 // El más raro de cada juego, para que uno solo no acapare la portada.
-const rarosPorJuego = () => { const vistos = new Set(); return actividad.raros.filter(l => !vistos.has(l.g) && vistos.add(l.g)); };
+const rarosPorJuego = () => actividad.porJuego ?? (() => { const vistos = new Set(); return actividad.raros.filter(l => !vistos.has(l.g) && vistos.add(l.g)); })();
 const pendientesDe = f => f.logros.filter(l => l.t === null).sort((a, b) => (b.p ?? -1) - (a.p ?? -1));
 
 // ---------- Inicio ----------
@@ -227,11 +241,12 @@ function vistaInicio(main) {
   const hechos = juegos.filter(completado).sort((a, b) => (b.l ?? 0) - (a.l ?? 0));
   const seguir = curso.filter(j => j.r).sort(ORDENES.reciente[1]).slice(0, 12);
   const empezados = juegos.filter(j => j.u > 0), media = empezados.reduce((s, j) => s + j.u / j.c * 100, 0) / (empezados.length || 1);
-  const cuantos = innerWidth > 820 ? 72 : 36;
+  // Losas suficientes para llenar el mural en cualquier pantalla.
+  const r = rem() * 16, movil = innerWidth <= 820, cuantos = movil ? 40 : Math.ceil(innerWidth * .8 / (7.75 * r) + 1) * Math.ceil(33.75 * 1.7 / 11.25 + 1);
   main.innerHTML = `${lista.length ? '<section class="elegido ancho" aria-label="Juego elegido" aria-live="polite"></section>' : '<section class="pagina ancho"><h1>No te queda nada pendiente</h1><p class="entrada">Todos tus juegos empezados están completados o descartados.</p></section>'}
     ${lista.length ? tira(fij.length ? 'Fijados y más fáciles de terminar' : 'Los más fáciles de terminar', lista.map(j => `<button type="button" class="elegir" data-id="${j.id}" aria-label="${esc(j.n)}: ${plural(j.c - j.u, 'logro pendiente', 'logros pendientes')}">${vertical(j)}${barra(j)}<small>${j.c - j.u === 1 ? 'Falta' : 'Faltan'} ${num(j.c - j.u)}</small></button>`).join(''), '<a class="enlace" href="#/biblioteca">Ver la biblioteca</a>') : ''}
     ${seguir.length ? tira('Sigue por donde lo dejaste', seguir.map(j => `<a class="apaisada" href="#/juego/${j.id}">${apaisada(j)}<h3>${esc(j.n)}</h3><p>${j.c - j.u === 1 ? 'Falta 1 logro' : `Faltan ${num(j.c - j.u)} logros`}, ${jugado(j.m)}</p></a>`).join('')) : ''}
-    ${actividad.raros.length ? tira('Tus logros más raros', rarosPorJuego().slice(0, 24).map(l => `<a href="#/juego/${l.g}" title="${esc(porId.get(l.g)?.n)}">${ico(l.g, l)}<h3>${esc(l.n)}</h3><p>${pct(l.p)}</p></a>`).join(''), '<a class="enlace" href="#/raros">Ver la vitrina</a>', 'estante') : ''}
+    ${actividad.raros.length ? tira('Tus logros más raros', rarosPorJuego().slice(0, 30).map(l => `<a href="#/juego/${l.g}" title="${esc(porId.get(l.g)?.n)}">${ico(l.g, l)}<h3>${esc(l.n)}</h3><p>${pct(l.p)}</p></a>`).join(''), '<a class="enlace" href="#/raros">Ver la vitrina</a>', 'estante') : ''}
     ${hechos.length ? `<section class="mural"><div class="losas" aria-hidden="true">${Array.from({ length: cuantos }, (_, i) => vertical(hechos[i % hechos.length])).join('')}</div>
       <div class="dicho ancho"><p class="cifra" style="margin:0">${num(hechos.length)}</p><h2>${hechos.length === 1 ? 'juego completado' : 'juegos completados'}</h2><p>Llevas ${plural(juegos.reduce((s, j) => s + j.u, 0), 'logro', 'logros')} y una media del ${num(media, 1)} % en los ${num(empezados.length)} juegos que has empezado.</p><a class="boton" href="#/biblioteca/completados">Ver los completados</a></div></section>` : ''}`;
   // Se abre con el que estás jugando ahora, si es de los que te quedan cerca.
@@ -241,6 +256,7 @@ function vistaInicio(main) {
     const b = $('.elegir[aria-pressed=true]', main), c = b.parentElement;
     if (b.offsetLeft > c.clientWidth - 200) c.scrollTo({ left: b.offsetLeft - 200, behavior: 'instant' });
   } else ambientar(null);
+  vigilarTiras(main);
   $$('.carril', main).forEach(c => c.onkeydown = e => {
     const d = { ArrowRight: 1, ArrowLeft: -1 }[e.key], hijo = d && document.activeElement.closest('.carril > *');
     const s = hijo && (d > 0 ? hijo.nextElementSibling : hijo.previousElementSibling);
@@ -362,19 +378,19 @@ function serie() {
   });
 }
 function grafica(caja) {
-  const s = serie(), W = Math.max(320, caja.clientWidth), H = W < 600 ? 220 : 300, iz = 52, ab = 28, ar = 24;
+  const k = rem(), s = serie(), W = Math.max(280, caja.clientWidth), H = W < 600 ? 220 : Math.max(300, Math.min(W * .22, innerHeight * .5)), iz = 52 * k, ab = 28 * k, ar = 24 * k;
   const max = Math.max(1, ...s.map(d => d.v)), base10 = 10 ** Math.floor(Math.log10(max / 3 || 1));
-  const paso = Math.max(1, [1, 2, 5, 10].map(k => k * base10).find(k => max / k <= 4) ?? base10 * 10), tope = Math.ceil(max / paso) * paso;
-  const y = v => ar + (H - ar - ab) * (1 - v / tope), an = (W - iz) / s.length, b = Math.min(38, an - 2), iMax = s.findIndex(d => d.v === max);
-  const salto = Math.ceil(40 / an);
-  const lineas = Array.from({ length: Math.round(tope / paso) + 1 }, (_, i) => i * paso).map(v => `<line class="rejilla" x1="${iz}" x2="${W}" y1="${y(v)}" y2="${y(v)}"/><text x="${iz - 10}" y="${y(v) + 4}" text-anchor="end">${num(v)}</text>`).join('');
+  const paso = Math.max(1, [1, 2, 5, 10].map(n => n * base10).find(n => max / n <= 4) ?? base10 * 10), tope = Math.ceil(max / paso) * paso;
+  const y = v => ar + (H - ar - ab) * (1 - v / tope), an = (W - iz) / s.length, b = Math.max(2, Math.min(64 * k, an * .8)), iMax = s.findIndex(d => d.v === max);
+  const salto = Math.ceil(40 * k / an);
+  const lineas = Array.from({ length: Math.round(tope / paso) + 1 }, (_, i) => i * paso).map(v => `<line class="rejilla" x1="${iz}" x2="${W}" y1="${y(v)}" y2="${y(v)}"/><text x="${iz - 10 * k}" y="${y(v) + 4 * k}" text-anchor="end">${num(v)}</text>`).join('');
   const barras = s.map((d, i) => {
-    const x = iz + i * an + (an - b) / 2, h = y(0) - y(d.v), r = Math.min(4, h, b / 2);
+    const x = iz + i * an + (an - b) / 2, h = y(0) - y(d.v), r = Math.min(4 * k, h, b / 2);
     const et = periodo === 'anos' ? (i % salto === 0 ? d.corto : '') : W < 600 ? (/\d/.test(d.corto) && (i === 0 || i > 3) ? d.corto : '') : d.corto;
     return `<g tabindex="0" role="img" aria-label="${esc(d.t)}: ${plural(d.v, 'logro', 'logros')}" data-i="${i}"><rect class="zona" x="${iz + i * an}" y="${ar}" width="${an}" height="${H - ar - ab}"/>
       ${d.v ? `<path class="columna" d="M${x} ${y(0)}v${-(h - r)}q0 ${-r} ${r} ${-r}h${b - 2 * r}q${r} 0 ${r} ${r}v${h - r}z"/>` : ''}
-      ${i === iMax && d.v ? `<text class="valor" x="${x + b / 2}" y="${y(d.v) - 7}" text-anchor="middle">${num(d.v)}</text>` : ''}
-      ${et ? `<text x="${i === 0 && periodo === 'meses' ? iz : x + b / 2}" y="${H - 6}" text-anchor="${i === 0 && periodo === 'meses' ? 'start' : 'middle'}">${esc(et)}</text>` : ''}</g>`;
+      ${i === iMax && d.v ? `<text class="valor" x="${x + b / 2}" y="${y(d.v) - 7 * k}" text-anchor="middle">${num(d.v)}</text>` : ''}
+      ${et ? `<text x="${i === 0 && periodo === 'meses' ? iz : x + b / 2}" y="${H - 6 * k}" text-anchor="${i === 0 && periodo === 'meses' ? 'start' : 'middle'}">${esc(et)}</text>` : ''}</g>`;
   }).join('');
   caja.innerHTML = `<svg viewBox="0 0 ${W} ${H}" aria-label="Logros conseguidos por ${periodo === 'anos' ? 'año' : 'mes'}">${lineas}${barras}</svg>`;
   const ver = e => {
@@ -405,6 +421,7 @@ function vistaProgreso(main) {
     const b = e.target.closest('[data-p]'); if (b) { periodo = b.dataset.p; pinta(); }
     const v = e.target.closest('[data-mover]'); if (v) { const c = $('.carril', v.closest('.tira')); c.scrollBy({ left: v.dataset.mover * c.clientWidth * .8 }); }
   };
+  vigilarTiras(main);
   pinta(); alRedimensionar = pinta;
   $('#rec').innerHTML = actividad.recientes.slice(0, 24).map(l => logro(l, { conFecha: true })).join('');
 }
@@ -417,7 +434,7 @@ function vistaRaros(main) {
   main.innerHTML = `<section class="pagina ancho"><h1>Tu vitrina</h1><p class="entrada">Los ${num(r.length)} logros que has conseguido y que menos jugadores de Steam tienen. El porcentaje es sobre todos los que poseen el juego.</p>
     <div class="podio">${podio.map(l => `<a href="#/juego/${l.g}"><img src="${arte(l.g, 'library_hero.jpg')}" alt="">${ico(l.g, l)}<h2>${esc(l.n)}</h2><p>${esc(porId.get(l.g)?.n ?? '')}</p><p class="cifra">${pct(l.p)}</p></a>`).join('')}</div>
     <ul class="logros"></ul></section>`;
-  porTandas($('.logros', main), r.filter(l => !podio.includes(l)), l => logro(l, { conFecha: true }), 48);
+  porTandas($('.logros', main), r.filter(l => !podio.some(p => p.g === l.g && p.i === l.i)), l => logro(l, { conFecha: true }), 48);
 }
 
 // ---------- Datos, privacidad y condiciones ----------
@@ -460,7 +477,7 @@ async function navegar() {
   if (anterior !== null) scrolls.set(anterior.split('/')[0], scrollY);
   const primera = anterior === null, volver = anterior?.startsWith('juego') && zona !== 'juego' ? scrolls.get(zona) : 0;
   anterior = ruta;
-  ocultarGlobo(); nuevoVigia(); main.onclick = null; alRedimensionar = null;
+  ocultarGlobo(); nuevoVigia(); medidor.disconnect(); main.onclick = null; alRedimensionar = null;
   document.title = 'Cazador de logros';
   $$('nav a').forEach(a => a.dataset.ruta === zona ? a.setAttribute('aria-current', 'page') : a.removeAttribute('aria-current'));
   try {

@@ -181,7 +181,7 @@ const ocultarGlobo = () => { globo.hidden = true; };
 
 // ---------- Listas y orden ----------
 const ORDENES = {
-  esfuerzo: ['Más fáciles de terminar', (a, b) => a.e - b.e],
+  esfuerzo: ['Más fáciles de terminar', (a, b) => a.e - b.e || (b.l ?? 0) - (a.l ?? 0)],
   pendientes: ['Menos logros pendientes', (a, b) => (a.c - a.u) - (b.c - b.u) || a.e - b.e],
   avance: ['Más cerca del 100 %', (a, b) => b.u / b.c - a.u / a.c || a.e - b.e],
   reciente: ['Último jugado', (a, b) => (b.r ?? b.l ?? 0) - (a.r ?? a.l ?? 0)],
@@ -261,7 +261,7 @@ const filtros = { texto: '', ver: 'curso', orden: 'esfuerzo', minimo: 0 };
 const tarjeta = j => `<li class="juego" data-id="${j.id}"><a href="#/juego/${j.id}">${vertical(j)}${barra(j)}<h3>${esc(j.n)}</h3><p>${completado(j) ? `<span class="cien">100 %</span>, ${plural(j.c, 'logro', 'logros')}` : j.u ? `${j.c - j.u === 1 ? 'Falta' : 'Faltan'} ${num(j.c - j.u)} de ${num(j.c)}` : plural(j.c, 'logro', 'logros')}</p></a>${completado(j) ? '' : `<div class="marcas">${botonMarca(j, 'fijados')}${botonMarca(j, 'descartados')}</div>`}</li>`;
 function vistaBiblioteca(main, ver) {
   if (VER[ver]) filtros.ver = ver;
-  ambientar(porId.get(elegidoId) ?? juegos.filter(VER.curso[1]).sort(ORDENES.esfuerzo[1])[0], 'solo');
+  ambientar(porId.get(elegidoId) ?? juegos.filter(VER.curso[1]).sort(ORDENES.reciente[1])[0], 'solo');
   const opciones = (o, sel) => o.map(([v, t]) => `<option value="${v}" ${String(sel) === String(v) ? 'selected' : ''}>${t}</option>`).join('');
   main.innerHTML = `<section class="pagina ancho"><h1>Biblioteca</h1>
     <form class="filtros" role="search"><div class="fichas" role="group" aria-label="Ver"></div>

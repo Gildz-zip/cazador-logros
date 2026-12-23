@@ -471,7 +471,7 @@ function vistaSinDatos(main) {
 }
 
 // ---------- Navegación ----------
-const scrolls = new Map(); let anterior = null, turno = 0;
+const scrolls = new Map(); let anterior = null, turno = 0, listo = false;
 async function navegar() {
   const mi = ++turno, ruta = location.hash.replace(/^#\/?/, ''), [zona, arg] = ruta.split('/'), main = $('#contenido');
   if (anterior !== null) scrolls.set(anterior.split('/')[0], scrollY);
@@ -506,7 +506,7 @@ let espera;
 addEventListener('resize', () => { clearTimeout(espera); espera = setTimeout(() => alRedimensionar?.(), 120); });
 const alDesplazar = () => { ocultarGlobo(); $('#cabecera').classList.toggle('fija', scrollY > 24); };
 addEventListener('scroll', alDesplazar, { passive: true });
-addEventListener('hashchange', () => { if (/^#\/|^$|^#$/.test(location.hash)) navegar(); });
+addEventListener('hashchange', () => { if (listo && /^#\/|^$|^#$/.test(location.hash)) navegar(); });
 addEventListener('storage', e => { if (e.key === CLAVE) try { Object.assign(mio, { fijados: [], descartados: [], horas: {} }, JSON.parse(e.newValue)); } catch { /* ignorar */ } });
 
 (async () => {
@@ -519,6 +519,7 @@ addEventListener('storage', e => { if (e.key === CLAVE) try { Object.assign(mio,
     $('#contenido').innerHTML = '<section class="pagina ancho"><h1>No se han podido cargar los datos</h1><p class="entrada">Comprueba tu conexión y recarga la página.</p></section>';
     return;
   }
+  listo = true;
   navegar();
 })();
 })();

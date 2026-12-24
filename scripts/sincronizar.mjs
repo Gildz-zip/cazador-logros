@@ -9,7 +9,12 @@ import { ErrorSteam, LimiteAlcanzado, NoPublico, Steam } from './steam.mjs';
 
 const RAIZ = join(dirname(fileURLToPath(import.meta.url)), '..');
 const H = 3600, D = 24 * H;
-const VIGENCIA = { jugador: 3 * D, global: 7 * D, globalCompleto: 30 * D, esquema: 30 * D };
+// Opciones que solo usa la app de escritorio, donde los datos no se publican:
+//   diasRevision       cada cuántos días se repasa un juego al que no se ha jugado (3 si no se indica)
+//   maxRevisiones      cuántos de esos repasos se hacen como mucho en cada sincronización
+//   recordarAplazados  apuntar los juegos sin logros, privados o con error para no preguntar por ellos cada vez
+//   mirarPartida       consultar qué juego está abierto, para ver sus logros al momento
+const VIGENCIA = { global: 7 * D, globalCompleto: 30 * D, esquema: 30 * D };
 
 const leer = async (ruta, defecto) => existsSync(ruta) ? JSON.parse(await readFile(ruta, 'utf8')) : defecto;
 async function guardar(ruta, datos) {
@@ -41,7 +46,7 @@ export function resumir(ficha, juego) {
   };
 }
 
-export async function sincronizar({ config, clave, carpeta, pedir, dormir, base, ahora = Math.floor(Date.now() / 1000), registrar = console.log }) {
+export async function sincronizar({ config, clave, carpeta, pedir, dormir, base, ahora = Math.floor(Date.now() / 1000), registrar = console.log, alAvanzar = () => {} }) {
   const rutas = { juegos: join(carpeta, 'juegos.json'), estado: join(carpeta, 'estado.json'), actividad: join(carpeta, 'actividad.json'), revisiones: join(carpeta, 'revisiones.json'), logros: join(carpeta, 'logros') };
   const estado = await leer(rutas.estado, {});
   const previos = await leer(rutas.juegos, []);
@@ -71,38 +76,52 @@ export async function sincronizar({ config, clave, carpeta, pedir, dormir, base,
     if (f) fichas.set(id, { ...f, visto: revisiones[id] ?? { jugador: 0, esquema: 0, global: 0 } });
   }
   const previo = new Map(previos.map(j => [j.id, j]));
+  const abierto = config.mirarPartida ? await steam.partida(steamid).catch(() => null) : null;
+  const aplazados = config.recordarAplazados ? { ...estado.aplazados } : {};
+  const aplazar = (id, segundos) => { if (config.recordarAplazados) aplazados[id] = ahora + segundos; };
 
   // Orden: primero lo que has jugado, luego lo nuevo y, por último, lo que lleva más tiempo sin revisarse.
-  const cola = [], privados = [];
+  let cola = [];
+  const privados = [];
   for (const [id, j] of juegos) {
+    if (id === abierto) { cola.push([-1, 0, id]); continue; }
+    if (aplazados[id] > ahora && (j.rtime_last_played ?? 0) < ahora - H) continue;
     const f = fichas.get(id), a = previo.get(id);
     if (!f) { cola.push([1, -(j.rtime_last_played ?? 0), id]); continue; }
     const jugado = j.playtime_forever != null && (a?.m !== j.playtime_forever || (j.rtime_last_played ?? 0) > f.visto.jugador - 2 * D);
     if (jugado) cola.push([0, -(j.rtime_last_played ?? 0), id]);
-    else if (ahora - f.visto.jugador > VIGENCIA.jugador) cola.push([2, f.visto.jugador, id]);
+    else if (ahora - f.visto.jugador > (config.diasRevision ?? 3) * D) cola.push([2, f.visto.jugador, id]);
   }
   cola.sort((x, y) => x[0] - y[0] || x[1] - y[1]);
+  if (config.maxRevisiones != null) { let n = 0; cola = cola.filter(c => c[0] < 2 || ++n <= config.maxRevisiones); }
 
   let hechos = 0, fallos = 0, seguidos = 0, publicos = 0;
-  const inicio = Date.now();
+  const inicio = Date.now(), novedades = [];
+  let nuevos = 0;
   for (const [, , id] of cola) {
     if (Date.now() - inicio > config.maxMinutos * 60000) { registrar('Tiempo máximo alcanzado. Se sigue en la próxima sincronización.'); break; }
     try {
-      const f = await actualizarFicha(steam, steamid, id, juegos.get(id), fichas.get(id), config.idioma, ahora);
+      alAvanzar(hechos + fallos, cola.length);
+      const vieja = fichas.get(id);
+      const f = await actualizarFicha(steam, steamid, id, juegos.get(id), vieja, config.idioma, ahora);
+      if (f && vieja) {
+        const antes = new Map(vieja.logros.map(l => [l.i, l.t])), faltan = f.logros.filter(l => l.t === null).length;
+        for (const l of f.logros) if (l.t !== null && antes.get(l.i) === null) novedades.push({ id, juego: f.nombre, logro: l, faltan });
+      } else if (f) nuevos++;
       if (f) { fichas.set(id, f); await guardar(join(rutas.logros, `${id}.json`), { id: f.id, nombre: f.nombre, logros: f.logros }); }
-      else fichas.delete(id);
+      else { fichas.delete(id); aplazar(id, 7 * D); }
       hechos++; publicos++; seguidos = 0;
       if (hechos % 50 === 0) registrar(`${hechos} de ${cola.length} juegos revisados`);
     } catch (e) {
       if (e instanceof LimiteAlcanzado) break;
       if (e instanceof NoPublico) {
         // Un juego privado no se publica ni se menciona: el registro y los datos del repositorio los ve cualquiera.
-        privados.push(id); hechos++;
+        privados.push(id); hechos++; aplazar(id, D);
         if (!publicos && privados.length >= 10) break;
         continue;
       }
       if (!(e instanceof ErrorSteam) || e.estado === 401 || e.estado === 403) throw e;
-      fallos++;
+      fallos++; if (!fichas.has(id)) aplazar(id, 6 * H);
       if (++seguidos >= 5) { registrar('Steam falla de forma repetida. Se deja el resto para la próxima vez.'); break; }
     }
   }
@@ -133,9 +152,10 @@ export async function sincronizar({ config, clave, carpeta, pedir, dormir, base,
   await guardar(rutas.estado, {
     ultima: ahora, nombre: config.nombre, perfil: config.perfil, biblioteca: biblioteca.length, pendientes,
     llamadas: { fecha: hoy, total: usadasHoy + steam.llamadas },
+    ...(config.recordarAplazados && { aplazados: Object.fromEntries(Object.entries(aplazados).filter(([, t]) => t > ahora)) }),
   });
   registrar(`Listo: ${hechos} juegos revisados, ${fallos} con error, ${pendientes} pendientes, ${steam.llamadas} llamadas a Steam.`);
-  return { llamadas: steam.llamadas, hechos, fallos, pendientes };
+  return { llamadas: steam.llamadas, hechos, fallos, pendientes, novedades, nuevos };
 }
 
 async function actualizarFicha(steam, steamid, id, juego, vieja, idioma, ahora) {
@@ -201,7 +221,7 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
   try {
     await sincronizar({ config: await leer(join(RAIZ, 'config.json')), clave, carpeta: join(RAIZ, 'web', 'datos') });
   } catch (e) {
-    console.error(String(e?.message ?? e).replaceAll(clave, '***'));
+    console.error(String(e?.message ?? e).replaceAll(clave, '***') + (e?.estado === 401 || /clave/.test(e?.message) ? ' Comprueba STEAM_API_KEY.' : ''));
     process.exit(1);
   }
 }

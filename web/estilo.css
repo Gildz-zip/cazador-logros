@@ -53,6 +53,33 @@ nav a[aria-current]{opacity:1;background:var(--texto);color:var(--tinta);font-we
 .sincro{margin-left:auto;font-size:.88rem;opacity:.8;white-space:nowrap}
 .sincro.vieja{color:var(--oro);opacity:1}
 
+/* App de Windows: la cabecera hace de barra de título */
+.mandos{display:flex;gap:.375rem;margin-left:-1.4rem}
+.mandos>*{width:2.25rem;height:2.25rem;display:grid;place-items:center;border:0;border-radius:50%;background:rgb(255 255 255/.1);color:var(--texto)}
+.mandos>*:hover{background:rgb(255 255 255/.24)}
+.mandos>[aria-current]{background:var(--texto);color:var(--tinta)}
+.mandos svg{width:1.15rem;height:1.15rem}
+.mandos .girando{opacity:1}
+.mandos .girando svg{animation:girar 1s linear infinite}
+@keyframes girar{to{transform:rotate(1turn)}}
+.pc .cabecera{-webkit-app-region:drag;padding-right:calc(100vw - env(titlebar-area-x,0px) - env(titlebar-area-width,100vw) + 1rem)}
+.pc .cabecera :is(a,button){-webkit-app-region:no-drag}
+.pc body{user-select:none}
+.pc :is(main p,main h1,main h2,main h3,input){user-select:text}
+
+.formulario{display:grid;gap:1rem;margin-top:1.75rem;max-width:34rem}
+.formulario label{display:grid;gap:.4rem;font-weight:600}
+.formulario input{width:100%;font-weight:400}
+.prosa .ayuda{color:var(--tenue);font-size:.92rem;margin:0}
+.prosa .respuesta{margin:0;padding:.75rem 1rem;border-radius:.75rem;background:var(--mas-alto)}
+.prosa .respuesta.mal{box-shadow:inset 0 0 0 2px var(--oro)}
+.casilla{display:flex;align-items:center;gap:.75rem;cursor:pointer}
+.casilla input{width:1.25rem;height:1.25rem;padding:0;accent-color:var(--acento)}
+kbd{background:var(--mas-alto);border-radius:.375rem;padding:.1rem .45rem;font:600 .86rem "Mona",sans-serif}
+.boton:disabled{opacity:.6;cursor:default}
+.descarga{max-width:34rem;margin-top:2rem}
+.descarga p{margin-top:.75rem;color:var(--tenue)}
+
 /* Ilustración de fondo */
 .fondo{position:absolute;inset:0 0 auto;height:min(96vh,62.5rem);overflow:hidden;pointer-events:none}
 .fondo img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:center 20%;opacity:0;transition:opacity .6s}
@@ -261,6 +288,7 @@ code{background:var(--mas-alto);padding:.12em .4em;border-radius:.375rem;font-si
   .cabecera{flex-wrap:wrap;gap:.5rem 1rem;padding-block:.75rem}
   .sincro{font-size:.8rem;white-space:normal;text-align:right}
   .sincro .largo{display:none}
+  .mandos{margin-left:0}
   nav{order:3;width:100%;overflow-x:auto;scrollbar-width:none;margin-inline:-.375rem}
   nav a{padding:.4375rem .8125rem}
   .fondo{height:78vh}

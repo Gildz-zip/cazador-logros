@@ -136,6 +136,28 @@ test('los datos publicados no contienen ni la clave ni el SteamID', async () => 
   }
 });
 
+const DE_ESCRITORIO = { diasRevision: 14, maxRevisiones: 2, recordarAplazados: true, mirarPartida: true };
+
+test('escritorio: no repite las consultas a juegos sin logros y avisa de los logros nuevos', async () => {
+  const juegos = biblioteca(); let abierto = null;
+  const e = await preparar(juegos, { partida: () => abierto });
+  assert.deepEqual((await e.lanzar(T0, DE_ESCRITORIO)).novedades, [], 'la primera descarga no son novedades');
+  assert.equal((await e.lanzar(T0 + 300, DE_ESCRITORIO)).llamadas, 3, 'perfil, biblioteca y partida');
+  abierto = 10; juegos[0].logros[1].t = T0 + 500; // Steam tarda en actualizar los minutos jugados
+  const r = await e.lanzar(T0 + 600, DE_ESCRITORIO);
+  assert.deepEqual(r.novedades.map(n => [n.juego, n.logro.n, n.faltan]), [['Uno', 'Logro B', 1]]);
+  assert.deepEqual((await e.lanzar(T0 + 900, DE_ESCRITORIO)).novedades, []);
+});
+
+test('escritorio: los repasos se reparten entre sincronizaciones y no cuentan como pendientes', async () => {
+  const juegos = Array.from({ length: 6 }, (_, i) => ({ id: i + 1, n: `J${i}`, m: 10, r: T0 - 100 * DIA, logros: [logro('A', 10, null)] }));
+  const e = await preparar(juegos);
+  await e.lanzar(T0, DE_ESCRITORIO);
+  const vueltas = [];
+  for (let i = 0; i < 4; i++) { const r = await e.lanzar(T0 + 15 * DIA + i * 300, DE_ESCRITORIO); vueltas.push([r.hechos, r.pendientes]); }
+  assert.deepEqual(vueltas, [[2, 0], [2, 0], [2, 0], [0, 0]]);
+});
+
 test('un juego privado se salta sin publicarlo ni nombrarlo, y desaparece si antes era público', async () => {
   const juegos = biblioteca(), e = await preparar(juegos);
   juegos[0].privado = true;

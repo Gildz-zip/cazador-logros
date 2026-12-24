@@ -1,0 +1,44 @@
+name: Instalador de Windows
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  windows:
+    runs-on: windows-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npm run probar
+      - name: Crear el instalador
+        run: npm run instalador
+      - name: Pantalla a 1920 x 1080
+        shell: powershell
+        continue-on-error: true
+        run: Set-DisplayResolution -Width 1920 -Height 1080 -Force
+      - name: Probar la app con un Steam simulado
+        run: node pruebas/app.mjs capturas
+      - name: Instalar
+        shell: pwsh
+        run: Start-Process -Wait -FilePath "dist/Cazador-de-logros-Instalador.exe" -ArgumentList "/S"
+      - name: Probar la app instalada
+        run: node pruebas/instalada.mjs capturas
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: capturas
+          path: capturas
+          retention-days: 3
+      - uses: actions/upload-artifact@v7
+        with:
+          name: instalador
+          path: dist/Cazador-de-logros-Instalador.exe
+          retention-days: 3

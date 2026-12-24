@@ -24,6 +24,8 @@ function hace(t) {
 }
 
 // ---------- Datos ----------
+const pc = window.escritorio ?? null; // la app de Windows; en la web no existe
+let deSerie = { hayClave: true, situacion: { fase: 'reposo' } };
 const incrustados = window.DATOS_INCRUSTADOS; // solo en la vista previa de un único archivo
 async function traer(ruta) {
   if (incrustados) return incrustados[ruta] ?? null;
@@ -138,12 +140,16 @@ const trazo = (d, w = 1.7) => `<svg viewBox="0 0 20 20" fill="none" stroke="curr
 const ICONO = {
   fijados: trazo('<path d="M7 2.5h6l-.8 5.2 3 3.3H4.8l3-3.3zM10 11v6.5"/>'),
   descartados: trazo('<circle cx="10" cy="10" r="7"/><path d="M5.2 5.2l9.6 9.6"/>'),
+  jugar: '<svg viewBox="0 0 20 20" fill="currentColor" aria-hidden="true"><path d="M6 3.6v12.8a.8.8 0 0 0 1.2.7l10.2-6.4a.8.8 0 0 0 0-1.4L7.2 2.9A.8.8 0 0 0 6 3.6z"/></svg>',
+  girar: trazo('<path d="M16.5 10a6.5 6.5 0 1 1-1.900-4.6L16.5 7.2M16.5 3v4.2h-4.2"/>'),
+  ajustes: trazo('<path d="M3 6h7M14 6h3M3 14h3M10 14h7"/><circle cx="12" cy="6" r="2"/><circle cx="8" cy="14" r="2"/>'),
   izq: trazo('<path d="M12 4l-6 6 6 6"/>', 2), der: trazo('<path d="M8 4l6 6-6 6"/>', 2),
 };
 const botonMarca = (j, lista, conTexto) => {
   const si = mio[lista].includes(j.id), t = lista === 'fijados' ? (si ? 'Quitar de fijados' : 'Fijar') : (si ? 'Recuperar' : 'Descartar');
   return `<button type="button" data-${lista}="${j.id}" aria-pressed="${si}" ${conTexto ? 'class="boton"' : `title="${t}" aria-label="${t}: ${esc(j.n)}"`}>${ICONO[lista]}${conTexto ? t : ''}</button>`;
 };
+const botonJugar = (j, clase = '') => pc ? `<button type="button" class="boton ${clase}" data-jugar="${j.id}">${ICONO.jugar}Jugar</button>` : '';
 const barra = j => `<div class="barra ${completado(j) ? 'oro' : ''}"><i style="width:${avance(j)}%"></i></div>`;
 const rareza = p => p == null ? '' : p < 1 ? 'raro rarisimo' : p < 10 ? 'raro' : '';
 const ico = (id, l, src = l.ico) => `<span class="ico ${rareza(l.p)}"><img src="${esc(urlIcono(id, src))}" alt="" loading="lazy"></span>`;
@@ -226,7 +232,7 @@ async function pintarElegido(j) {
   ponerLogo($('.logo', caja), j);
   $('h1', caja).innerHTML = completado(j) ? 'Completado' : `Te ${faltan === 1 ? 'falta' : 'faltan'} ${plural(faltan, 'logro', 'logros')}<span class="oculto"> para completar ${esc(j.n)}</span>`;
   $('.hueco', caja).innerHTML = marcador(j);
-  $('.botones', caja).innerHTML = `<a class="boton fuerte" href="#/juego/${j.id}">Ver ${faltan === 1 ? 'el juego' : 'los logros'}</a>${completado(j) ? '' : botonMarca(j, 'fijados', true)}`;
+  $('.botones', caja).innerHTML = `<a class="boton fuerte" href="#/juego/${j.id}">Ver ${faltan === 1 ? 'el juego' : 'los logros'}</a>${botonJugar(j)}${completado(j) ? '' : botonMarca(j, 'fijados', true)}`;
   $$('.elegir').forEach(b => b.setAttribute('aria-pressed', Number(b.dataset.id) === j.id));
   const f = await traer(`logros/${j.id}.json`).catch(() => null);
   if (elegidoId !== j.id || !caja.isConnected) return;
@@ -325,7 +331,7 @@ async function vistaJuego(main, id, vigente) {
   ambientar(j, 'corto');
   main.innerHTML = `<article class="ficha ancho"><div class="elegido"><div class="logo"></div>
       <h1>${completado(j) ? 'Completado' : `Te ${faltan.length === 1 ? 'falta' : 'faltan'} ${plural(faltan.length, 'logro', 'logros')}`}<span class="oculto"> en ${esc(j.n)}</span></h1>${marcador(j)}
-      <div class="botones"><a class="boton fuerte" href="https://steamcommunity.com/app/${id}/guides/?browsefilter=toprated&amp;requiredtags%5B%5D=Achievements" target="_blank" rel="noopener">Guías de logros</a>
+      <div class="botones">${botonJugar(j, 'fuerte')}<a class="boton ${pc ? '' : 'fuerte'}" href="https://steamcommunity.com/app/${id}/guides/?browsefilter=toprated&amp;requiredtags%5B%5D=Achievements" target="_blank" rel="noopener">Guías de logros</a>
         ${completado(j) ? '' : botonMarca(j, 'fijados', true) + botonMarca(j, 'descartados', true)}
         <a class="boton" href="https://store.steampowered.com/app/${id}/" target="_blank" rel="noopener">Ver en Steam</a></div></div>
     <div class="panel"><div class="fichas" role="group" aria-label="Logros">${faltan.length ? `<button type="button" data-ver="faltan" aria-pressed="true">Pendientes <span>${num(faltan.length)}</span></button>` : ''}${hechos.length ? `<button type="button" data-ver="hechos" aria-pressed="${!faltan.length}">Conseguidos <span>${num(hechos.length)}</span></button>` : ''}</div>
@@ -441,6 +447,7 @@ function vistaRaros(main) {
 const enPages = /^([\w-]+)\.github\.io$/.exec(location.hostname);
 const repo = enPages ? `https://github.com/${enPages[1]}/${location.pathname.split('/')[1]}` : null;
 function vistaDatos(main) {
+  if (pc) return vistaDatosPc(main);
   main.innerHTML = `<div class="ancho"><div class="pagina prosa"><h1>Datos, privacidad y condiciones</h1>
     <p>Esta web muestra los juegos y logros de una sola cuenta de Steam, la de ${esc(estado?.nombre ?? 'su dueño')}, que es quien la ha creado y quien pide esos datos. No se consulta la cuenta de nadie más y no hay inicio de sesión.</p>
     <h2>Qué datos de Steam se guardan</h2>
@@ -463,6 +470,7 @@ function vistaDatos(main) {
   if (b) b.onclick = () => { Object.assign(mio, { fijados: [], descartados: [], horas: {} }); try { localStorage.removeItem(CLAVE); } catch { /* sin almacenamiento */ } b.replaceWith('Borrado.'); };
 }
 function vistaSinDatos(main) {
+  if (pc) return vistaAjustes(main);
   main.innerHTML = `<div class="ancho"><div class="pagina prosa"><h1>Falta la primera sincronización</h1><p>La web está publicada, pero aún no ha descargado nada de Steam.</p>
     <ol><li>En tu perfil de Steam, pon «Detalles de los juegos» en <strong>Público</strong> (Editar perfil, Privacidad).</li>
     <li>Consigue tu clave en <a href="https://steamcommunity.com/dev/apikey" target="_blank" rel="noopener">steamcommunity.com/dev/apikey</a>.</li>
@@ -470,19 +478,107 @@ function vistaSinDatos(main) {
     <li>${repo ? `Abre <a href="${repo}/actions/workflows/sincronizar.yml" target="_blank" rel="noopener">la tarea de sincronización</a>` : 'Abre la pestaña Actions'} y pulsa «Run workflow».</li></ol></div></div>`;
 }
 
+// ---------- Solo en la app de Windows ----------
+function vistaDatosPc(main) {
+  main.innerHTML = `<div class="ancho"><div class="pagina prosa"><h1>Datos, privacidad y condiciones</h1>
+    <p>Esta app consulta en Steam los juegos y logros del perfil que has puesto en <a href="#/ajustes">Ajustes</a>, con tu propia clave y solo para enseñártelos a ti.</p>
+    <h2>Qué se guarda y dónde</h2>
+    <ul><li>Los juegos con logros a los que has jugado: nombre, icono, minutos jugados y última fecha de juego.</li>
+    <li>Los logros de esos juegos: nombre, descripción, icono, porcentaje global de jugadores que lo tienen, y si lo has conseguido y cuándo.</li>
+    <li>Tu clave de Steam, cifrada por Windows para tu usuario. Solo se envía a Steam.</li>
+    <li>Los juegos que fijas o descartas y las horas que apuntas.</li></ul>
+    <p>Todo se queda en este PC. La app no tiene servidor propio, ni analítica, ni cookies. Solo se conecta a Steam, para pedir los datos y las imágenes. Al desinstalarla, los datos se quedan en tu carpeta de usuario; puedes borrar antes la clave en Ajustes.</p>
+    <h2>Condiciones</h2>
+    <p>Los datos proceden de Steam, a través de la Steam Web API, y su uso está sujeto a las <a href="https://steamcommunity.com/dev/apiterms" target="_blank" rel="noopener">condiciones de Valve</a>. Esta app no está afiliada a Valve ni respaldada por ella. Steam y el logotipo de Steam son marcas de Valve Corporation. Los nombres e imágenes de los juegos son de sus propietarios.</p>
+    <p>Los datos se ofrecen «tal cual» y «según disponibilidad», sin garantía de ningún tipo, expresa o implícita, incluidas las de comerciabilidad, idoneidad para un fin concreto, exactitud, titularidad, ausencia de infracción y acceso sin interrupciones ni errores. El riesgo de usarlos es de quien los usa. En la medida que permita la ley, ni Valve, ni sus proveedores, ni el autor de esta app responden de daños directos, indirectos, incidentales, especiales, consecuentes o punitivos, aunque se les haya avisado de que podían ocurrir.</p>
+    <h2>Cómo se calcula el esfuerzo</h2>
+    <p>Cada logro pendiente suma un punto o más, según lo raro que sea dentro de su juego: si lo tiene cuatro veces menos gente que el logro más común, suma dos; si lo tiene cien veces menos, diez. Los juegos con menos puntos salen primero. Es una orientación: no sabe si un logro es largo, depende de tener gente en línea o ya no se puede conseguir.</p>
+  </div></div>`;
+}
+async function vistaAjustes(main) {
+  const donde = location.hash, a = deSerie = await pc.inicio();
+  if (location.hash !== donde) return;
+  const conectada = a.hayClave;
+  if (!/ajustes/.test(location.hash) && a.hayClave) return vistaDescargando(main);
+  main.innerHTML = `<div class="ancho"><div class="pagina prosa ajustes"><h1>${a.hayClave ? 'Ajustes' : 'Conecta tu cuenta de Steam'}</h1>
+    ${a.hayClave ? '' : `<ol><li>En tu perfil de Steam, pon «Detalles de los juegos» en <strong>Público</strong> (Editar perfil, Privacidad).</li>
+      <li>Copia tu clave de <a href="https://steamcommunity.com/dev/apikey" target="_blank" rel="noopener">steamcommunity.com/dev/apikey</a>. Si ya la creaste para la web, sirve la misma.</li>
+      <li>Pégala aquí. Se guarda cifrada en este PC y solo se envía a Steam.</li></ol>`}
+    <form class="formulario" autocomplete="off">
+      <label>Tu perfil de Steam<input name="perfil" value="${esc(a.perfil)}" spellcheck="false" required></label>
+      <label>Clave de la Steam Web API<input name="clave" type="password" placeholder="${a.hayClave ? 'Guardada. Escribe otra para cambiarla' : '32 letras y números'}" spellcheck="false" ${a.hayClave ? '' : 'required'}></label>
+      <p class="ayuda">El perfil es el final de su dirección: steamcommunity.com/id/<strong>${esc(a.perfil)}</strong>. Si pones otro, se borran los datos de este PC y se descarga su biblioteca desde cero.</p>
+      <p class="respuesta" role="alert" hidden></p>
+      <div class="botones"><button class="boton fuerte">${a.hayClave ? 'Guardar' : 'Conectar'}</button>${a.hayClave ? '<button type="button" class="boton" id="quitar">Borrar la clave de este PC</button>' : ''}</div>
+    </form>
+    <h2>Avisos</h2>
+    <label class="casilla"><input type="checkbox" id="avisos" ${a.avisos ? 'checked' : ''}><span>Avisarme cuando consiga un logro o complete un juego</span></label>
+    <h2>Atajos de teclado</h2>
+    <p><kbd>F11</kbd> pantalla completa, <kbd>F5</kbd> actualizar, <kbd>Ctrl</kbd> <kbd>+</kbd> y <kbd>Ctrl</kbd> <kbd>−</kbd> cambiar el tamaño, <kbd>Ctrl</kbd> <kbd>0</kbd> tamaño normal.</p>
+    <p class="ayuda">Versión ${esc(a.version)}. Se actualiza con Steam cada 5 minutos mientras está abierta.</p></div></div>`;
+  const form = $('form', main), resp = $('.respuesta', main), boton = $('form .fuerte', main);
+  const decir = (texto, mal) => { resp.hidden = !texto; resp.textContent = texto; resp.classList.toggle('mal', mal); };
+  form.onsubmit = async e => {
+    e.preventDefault();
+    const texto = boton.textContent; boton.disabled = true; boton.textContent = 'Comprobando'; decir('');
+    const r = await pc.conectar(form.clave.value, form.perfil.value).catch(() => ({ error: 'No se ha podido guardar. Prueba otra vez.' }));
+    boton.disabled = false; boton.textContent = texto;
+    if (r.error) { decir(r.error, true); form[r.campo ?? 'clave'].focus(); return; }
+    form.clave.value = ''; deSerie.hayClave = true;
+    await cargarDatos();
+    if (!conectada || !juegos.length) location.hash = '#/'; else decir(`Guardado. Steam ha encontrado ${plural(r.juegos, 'juego', 'juegos')} en ese perfil.`, false);
+  };
+  const quitar = $('#quitar', main);
+  if (quitar) quitar.onclick = async () => { await pc.borrarClave(); deSerie.hayClave = false; vistaAjustes(main); };
+  $('#avisos', main).onchange = e => pc.avisos(e.target.checked);
+}
+function vistaDescargando(main) {
+  main.innerHTML = '<section class="pagina ancho"><h1>Descargando tu biblioteca</h1><p class="entrada">Es solo la primera vez. Con muchos juegos puede tardar media hora; puedes minimizar la app mientras tanto.</p><div class="descarga"><div class="barra"><i style="width:0"></i></div><p></p></div></section>';
+  pintarSituacion(deSerie.situacion);
+}
+function pintarSituacion(s) {
+  deSerie.situacion = s;
+  const b = $('#actualizar'), d = $('.descarga');
+  b.classList.toggle('girando', s.fase === 'sincronizando');
+  b.disabled = s.fase === 'sincronizando';
+  if (d) {
+    $('i', d).style.width = s.total ? `${s.hechos / s.total * 100}%` : '0';
+    $('p', d).textContent = s.fase === 'error' ? s.mensaje : s.total ? `${num(s.hechos)} de ${plural(s.total, 'juego revisado', 'juegos revisados')}` : 'Preguntando a Steam';
+  }
+  pintarSincro();
+}
+function prepararPc() {
+  document.documentElement.classList.add('pc');
+  $('#sincro').insertAdjacentHTML('afterend', `<div class="mandos"><button type="button" id="actualizar" aria-label="Actualizar" title="Actualizar (F5)">${ICONO.girar}</button><a href="#/ajustes" data-ruta="ajustes" aria-label="Ajustes" title="Ajustes">${ICONO.ajustes}</a></div>`);
+  $('.pie p').innerHTML = $('.pie p').innerHTML.replace('Web personal', 'App personal');
+  $('#actualizar').onclick = () => deSerie.hayClave ? pc.actualizar() : (location.hash = '#/ajustes');
+  document.addEventListener('click', e => { const b = e.target.closest('[data-jugar]'); if (b) pc.jugar(Number(b.dataset.jugar)); });
+  pc.alIr(ruta => { location.hash = ruta; });
+  pc.alCambiar(async s => {
+    pintarSituacion(s);
+    if (s.fase !== 'lista') return;
+    const vacia = !juegos.length;
+    await cargarDatos().catch(() => {});
+    // Se repinta solo si hay logros o juegos nuevos, y nunca mientras se escribe.
+    if ((s.cambios || vacia) && !/^(ajustes|datos)/.test(location.hash.replace(/^#\/?/, '')) && !document.activeElement?.matches('main input')) navegar(true);
+  });
+}
+
 // ---------- Navegación ----------
 const scrolls = new Map(); let anterior = null, turno = 0, listo = false;
-async function navegar() {
+async function navegar(mismaVista = false) {
+  const altura = scrollY;
   const mi = ++turno, ruta = location.hash.replace(/^#\/?/, ''), [zona, arg] = ruta.split('/'), main = $('#contenido');
-  if (anterior !== null) scrolls.set(anterior.split('/')[0], scrollY);
+  if (anterior !== null && !mismaVista) scrolls.set(anterior.split('/')[0], scrollY);
   const primera = anterior === null, volver = anterior?.startsWith('juego') && zona !== 'juego' ? scrolls.get(zona) : 0;
   anterior = ruta;
   ocultarGlobo(); nuevoVigia(); medidor.disconnect(); main.onclick = null; alRedimensionar = null;
   document.title = 'Cazador de logros';
-  $$('nav a').forEach(a => a.dataset.ruta === zona ? a.setAttribute('aria-current', 'page') : a.removeAttribute('aria-current'));
+  $$('nav a, .mandos a').forEach(a => a.dataset.ruta === zona ? a.setAttribute('aria-current', 'page') : a.removeAttribute('aria-current'));
   try {
-    if (zona === 'datos') { ambientar(null); vistaDatos(main); }
-    else if (!juegos.length) { ambientar(null); vistaSinDatos(main); }
+    if (zona === 'ajustes' && pc) { ambientar(porId.get(elegidoId) ?? null, 'solo'); await vistaAjustes(main); }
+    else if (zona === 'datos') { ambientar(null); vistaDatos(main); }
+    else if (!juegos.length) { ambientar(null); await vistaSinDatos(main); }
     else if (zona === 'juego') await vistaJuego(main, Number(arg), () => mi === turno);
     else if (zona === 'biblioteca') vistaBiblioteca(main, arg);
     else if (zona === 'progreso') vistaProgreso(main);
@@ -492,12 +588,16 @@ async function navegar() {
     if (mi === turno) { ambientar(null); main.innerHTML = '<section class="pagina ancho"><h1>No se ha podido cargar</h1><p class="entrada">Comprueba tu conexión y recarga la página.</p></section>'; }
   }
   if (mi !== turno || primera) return;
+  if (mismaVista) { scrollTo({ top: altura, behavior: 'instant' }); return; }
   scrollTo({ top: volver || 0, behavior: 'instant' });
   main.focus({ preventScroll: true });
 }
 function pintarSincro() {
-  const s = $('#sincro');
-  if (!estado?.ultima) return;
+  const s = $('#sincro'), f = pc ? deSerie.situacion : {};
+  if (f.fase === 'sincronizando') { s.classList.remove('vieja'); s.textContent = f.total > 15 ? `Revisando ${num(f.hechos)} de ${num(f.total)} juegos` : 'Actualizando'; s.title = ''; return; }
+  if (f.fase === 'sin-clave' || f.tipo === 'clave') { s.classList.add('vieja'); s.innerHTML = `<a href="#/ajustes">${f.tipo ? 'Steam ha rechazado la clave' : 'Falta conectar tu cuenta de Steam'}</a>`; s.title = ''; return; }
+  if (f.fase === 'error') { s.classList.add('vieja'); s.textContent = 'No se ha podido actualizar'; s.title = f.mensaje; return; }
+  if (!estado?.ultima) { s.textContent = ''; return; }
   s.classList.toggle('vieja', !incrustados && Date.now() / 1000 - estado.ultima > 2 * 86400);
   s.innerHTML = incrustados?.aviso ? esc(incrustados.aviso) : `<span class="largo">Sincronizado con Steam </span>${hace(estado.ultima)}${estado.pendientes ? `, ${plural(estado.pendientes, 'juego', 'juegos')} por revisar` : ''}`;
   s.title = `Última sincronización: ${new Date(estado.ultima * 1000).toLocaleString('es-ES')}`;
@@ -509,17 +609,22 @@ addEventListener('scroll', alDesplazar, { passive: true });
 addEventListener('hashchange', () => { if (listo && /^#\/|^$|^#$/.test(location.hash)) navegar(); });
 addEventListener('storage', e => { if (e.key === CLAVE) try { Object.assign(mio, { fijados: [], descartados: [], horas: {} }, JSON.parse(e.newValue)); } catch { /* ignorar */ } });
 
+async function cargarDatos() {
+  const [e, j, a] = await Promise.all([traer('estado.json'), traer('juegos.json'), traer('actividad.json')]);
+  estado = e; juegos = j ?? []; actividad = a ?? { meses: {}, recientes: [], raros: [] };
+  porId = new Map(juegos.map(x => [x.id, x]));
+  pintarSincro();
+}
 (async () => {
   try {
-    const [e, j, a] = await Promise.all([traer('estado.json'), traer('juegos.json'), traer('actividad.json')]);
-    estado = e; juegos = j ?? []; actividad = a ?? { meses: {}, recientes: [], raros: [] };
-    porId = new Map(juegos.map(x => [x.id, x]));
-    pintarSincro(); setInterval(pintarSincro, 60000);
+    if (pc) { prepararPc(); deSerie = await pc.inicio(); pintarSituacion(deSerie.situacion); }
+    await cargarDatos(); setInterval(pintarSincro, 60000);
   } catch {
     $('#contenido').innerHTML = '<section class="pagina ancho"><h1>No se han podido cargar los datos</h1><p class="entrada">Comprueba tu conexión y recarga la página.</p></section>';
     return;
   }
   listo = true;
+  if (!deSerie.hayClave) location.replace('#/ajustes');
   navegar();
 })();
 })();

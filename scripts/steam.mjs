@@ -49,7 +49,7 @@ export class Steam {
   }
 
   #exigir({ estado, cuerpo }, ruta) {
-    if (estado === 401 || estado === 403) throw new ErrorSteam('Steam ha rechazado la clave. Comprueba STEAM_API_KEY.', estado);
+    if (estado === 401 || estado === 403) throw new ErrorSteam('Steam ha rechazado la clave.', estado);
     if (estado !== 200 || !cuerpo) throw new ErrorSteam(`Steam ha respondido ${estado} en ${ruta}`, estado);
     return cuerpo;
   }
@@ -69,6 +69,12 @@ export class Steam {
       throw new ErrorSteam('Steam no devuelve tus juegos. Pon «Detalles de los juegos» en Público en la privacidad de tu perfil.', 403);
     }
     return c.response.games;
+  }
+
+  // AppID del juego que está abierto ahora mismo, o null.
+  async partida(steamid) {
+    const { cuerpo } = await this.#llamar('ISteamUser/GetPlayerSummaries/v2', { steamids: steamid }, true);
+    return Number(cuerpo?.response?.players?.[0]?.gameid) || null;
   }
 
   // Devuelve null si el juego no tiene logros. Lanza NoPublico si el juego está marcado como privado

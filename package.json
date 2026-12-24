@@ -3,10 +3,22 @@
   "version": "1.0.0",
   "private": true,
   "type": "module",
-  "engines": { "node": ">=22" },
+  "engines": {
+    "node": ">=22"
+  },
   "scripts": {
     "sincronizar": "node scripts/sincronizar.mjs",
     "ver": "node scripts/ver.mjs",
-    "probar": "node --test pruebas/*.test.mjs"
+    "probar": "node --test pruebas/*.test.mjs",
+    "app": "electron .",
+    "instalador": "node escritorio/empaquetar-datos.mjs && electron-builder --win --config escritorio/instalador.yml"
+  },
+  "description": "Qué logros de Steam me faltan, ordenados por lo que cuesta conseguirlos",
+  "author": "Gildz",
+  "main": "escritorio/principal.mjs",
+  "devDependencies": {
+    "electron": "^45.8.2",
+    "electron-builder": "^26.18.0",
+    "playwright-core": "^1.66.1"
   }
 }

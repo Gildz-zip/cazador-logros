@@ -1,5 +1,5 @@
 // Steam de mentira para las pruebas: responde con el mismo formato que la API real.
-export function steamSimulado({ juegos, privado = false, fallos = {} }) {
+export function steamSimulado({ juegos, privado = false, fallos = {}, partida = () => null }) {
   const registro = [];
   const json = (estado, cuerpo, cabeceras = {}) => new Response(JSON.stringify(cuerpo), { status: estado, headers: cabeceras });
   const pedir = async url => {
@@ -9,6 +9,7 @@ export function steamSimulado({ juegos, privado = false, fallos = {} }) {
     const j = juegos.find(x => x.id === registro.at(-1).app);
     switch (ruta) {
       case 'ISteamUser/ResolveVanityURL': return json(200, { response: q.get('vanityurl') === 'nadie' ? { success: 42 } : { success: 1, steamid: '76561190000000000' } });
+      case 'ISteamUser/GetPlayerSummaries': return json(200, { response: { players: [{ steamid: q.get('steamids'), ...(partida() && { gameid: String(partida()) }) }] } });
       case 'IPlayerService/GetOwnedGames': return json(200, { response: privado ? {} : { game_count: juegos.length, games: juegos.filter(x => !x.ajeno).map(x => ({ appid: x.id, name: x.n, playtime_forever: x.m, rtime_last_played: x.r, img_icon_url: 'abc', has_community_visible_stats: true })) } });
       case 'ISteamUserStats/GetPlayerAchievements':
         if (j.privado) return json(403, { playerstats: { error: 'Profile is not public', success: false } });

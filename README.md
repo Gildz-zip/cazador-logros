@@ -18,7 +18,14 @@ Web que muestra qué logros de Steam me faltan, cuáles son más fáciles de ter
 
 La primera vez tarda más (unas 3 llamadas a Steam por juego, a 4 por segundo como mucho). Si no cabe todo en una vez, guarda lo hecho y sigue en la siguiente.
 
-## Usarla en tu PC
+## App de Windows
+
+La misma interfaz como programa (`escritorio/`, hecho con Electron). Se sincroniza directamente con Steam al abrirla y cada 5 minutos, avisa de los logros nuevos y guarda los datos y la clave, cifrada por Windows, solo en el PC.
+
+- **Instalador:** Actions > Instalador de Windows > Run workflow. Se crea y se prueba en un Windows real, y queda en los artefactos de la ejecución.
+- **Desarrollo:** `npm install`, `npm run app` para abrirla y `node pruebas/app.mjs` para probarla con un Steam simulado.
+
+## Sincronizar la web desde tu PC
 
 Con Node 22 o superior: copia `.env.example` como `.env`, pon tu clave y ejecuta `npm run sincronizar` y `npm run ver`.
 

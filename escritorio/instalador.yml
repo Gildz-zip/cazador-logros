@@ -1,0 +1,44 @@
+appId: com.gildz.cazadorlogros
+productName: Cazador de logros
+copyright: Gildz
+directories:
+  output: dist
+  buildResources: escritorio/recursos
+files:
+  - package.json
+  - config.json
+  - escritorio/principal.mjs
+  - escritorio/preload.cjs
+  - scripts/sincronizar.mjs
+  - scripts/steam.mjs
+  - web/**/*
+  - "!web/datos${/*}"
+  - "!node_modules${/*}"
+extraResources:
+  - from: escritorio/recursos/datos-iniciales.json.gz
+    to: datos-iniciales.json.gz
+asar: true
+npmRebuild: false
+electronLanguages: [es, en-US]
+electronFuses:
+  runAsNode: false
+  enableNodeOptionsEnvironmentVariable: false
+  enableNodeCliInspectArguments: false
+  enableCookieEncryption: true
+  enableEmbeddedAsarIntegrityValidation: true
+  onlyLoadAppFromAsar: true
+win:
+  icon: escritorio/recursos/icono.ico
+  target:
+    - target: nsis
+      arch: x64
+nsis:
+  oneClick: true
+  perMachine: false
+  artifactName: Cazador-de-logros-Instalador.exe
+  shortcutName: Cazador de logros
+  createDesktopShortcut: always
+  runAfterFinish: true
+  language: "3082"
+  installerLanguages: [es_ES]
+publish: null

@@ -9,6 +9,7 @@ files:
   - config.json
   - escritorio/principal.mjs
   - escritorio/preload.cjs
+  - escritorio/recursos/icono.ico
   - scripts/sincronizar.mjs
   - scripts/steam.mjs
   - web/**/*

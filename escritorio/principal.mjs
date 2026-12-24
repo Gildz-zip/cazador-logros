@@ -16,7 +16,7 @@ const CADA = 5 * 60 * 1000;
 // Solo en desarrollo: Steam simulado y carpeta aparte para las pruebas.
 const pruebas = app.isPackaged ? {} : { base: process.env.CAZADOR_STEAM, carpeta: process.env.CAZADOR_CARPETA };
 
-app.setAppUserModelId('com.gildz.cazadorlogros');
+app.setAppUserModelId(app.isPackaged ? 'com.gildz.cazadorlogros' : 'com.gildz.cazadorlogros.pruebas');
 if (pruebas.carpeta) app.setPath('userData', pruebas.carpeta);
 if (!app.isPackaged && process.platform === 'linux') safeStorage.setUsePlainTextEncryption?.(true);
 if (!app.requestSingleInstanceLock()) app.exit(0);
@@ -162,7 +162,7 @@ function crearVentana() {
   const area = screen.getPrimaryDisplay().workAreaSize;
   ventana = new BrowserWindow({
     ...(cabe ? { x: g.x, y: g.y, width: g.width, height: g.height } : { width: Math.min(1600, Math.round(area.width * .85)), height: Math.min(1000, Math.round(area.height * .88)) }),
-    minWidth: 480, minHeight: 560, show: false, backgroundColor: '#121019', title: 'Cazador de logros',
+    minWidth: 480, minHeight: 560, show: false, backgroundColor: '#121019', title: 'Cazador de logros', icon: join(RAIZ, 'escritorio', 'recursos', 'icono.ico'),
     titleBarStyle: 'hidden', titleBarOverlay: { color: '#00000000', symbolColor: '#ffffff', height: 44 },
     webPreferences: { preload: join(RAIZ, 'escritorio', 'preload.cjs'), contextIsolation: true, sandbox: true, nodeIntegration: false, spellcheck: false },
   });

@@ -150,6 +150,8 @@ kbd{background:var(--mas-alto);border-radius:.375rem;padding:.1rem .45rem;font:6
 .caja>img.borrosa{position:absolute;inset:0;filter:blur(.875rem) saturate(1.2) brightness(.6);transform:scale(1.3)}
 .caja>img.entera{position:absolute;left:0;right:0;top:50%;height:auto;transform:translateY(-50%)}
 .caja .texto{position:absolute;inset:0;display:grid;place-items:center;padding:.875rem;text-align:center;font-weight:700;font-size:.94rem;line-height:1.15;overflow-wrap:break-word;hyphens:auto;background:linear-gradient(160deg,var(--mas-alto),var(--alto))}
+.caja>img.tras{position:absolute;inset:0;object-position:50% 30%}
+.caja>img.tras+.texto{background:linear-gradient(to top,rgb(8 6 12/.92),rgb(8 6 12/.3) 75%);align-items:end;padding-bottom:1.1rem;text-shadow:0 1px .5rem #000}
 .caja .texto img{width:2.75rem;height:2.75rem;border-radius:.5625rem;margin:0 auto .75rem}
 .elegir{border:0;background:none;padding:0;width:8.375rem;text-align:left;transition:transform .2s;transform-origin:50% 100%;border-radius:.75rem}
 .elegir:hover{transform:translateY(-.3125rem)}

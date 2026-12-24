@@ -60,7 +60,8 @@ const cargar = (src, cors) => new Promise((si, no) => { const i = new Image(); i
 const vertical = (j, clase = '') => `<span class="caja ${clase}" data-id="${j.id}"><img src="${arte(j.id, 'library_600x900.jpg')}" alt="" loading="lazy" data-paso="vertical"></span>`;
 const apaisada = j => `<span class="caja" data-id="${j.id}"><img src="${arte(j.id, 'header.jpg')}" alt="" loading="lazy" data-paso="apaisada"></span>`;
 const rotulo = j => `<span class="texto"><span>${j.ico ? `<img src="${esc(iconoJuego(j))}" alt="">` : ''}${esc(j.n)}</span></span>`;
-// Si falta la carátula: cabecera apaisada sobre su propia versión borrosa. Si tampoco hay: icono y nombre.
+// Si falta la carátula: cabecera apaisada sobre su propia versión borrosa. Si tampoco hay: icono y nombre, sobre la
+// ilustración grande cuando existe.
 document.addEventListener('error', e => {
   const i = e.target;
   if (i.tagName !== 'IMG') return;
@@ -68,7 +69,8 @@ document.addEventListener('error', e => {
   if (j && i.dataset.paso === 'vertical') {
     const u = arte(j.id, 'header.jpg');
     caja.innerHTML = `<img class="borrosa" src="${u}" alt=""><img class="entera" src="${u}" alt="" data-paso="apaisada">`;
-  } else if (j && i.dataset.paso === 'apaisada') { if (caja.closest('.losas')) caja.remove(); else caja.innerHTML = rotulo(j); }
+  } else if (j && i.dataset.paso === 'apaisada') { if (caja.closest('.losas')) caja.remove(); else caja.innerHTML = `<img class="tras" src="${arte(j.id, 'library_hero.jpg')}" alt="" data-paso="ilustracion">${rotulo(j)}`; }
+  else if (i.dataset.paso === 'ilustracion') i.remove();
   else i.style.visibility = 'hidden';
 }, true);
 
@@ -78,7 +80,7 @@ async function tonoDe(j) {
   if (tonos.has(j.id)) return tonos.get(j.id);
   let tono = { h: 285, c: .035 };
   try {
-    const i = await cargar(`${arte(j.id, 'library_600x900.jpg')}?t=1`, true).catch(() => cargar(`${arte(j.id, 'header.jpg')}?t=1`, true));
+    const i = await cargar(`${arte(j.id, 'library_600x900.jpg')}?t=1`, true).catch(() => cargar(`${arte(j.id, 'header.jpg')}?t=1`, true)).catch(() => cargar(`${arte(j.id, 'library_hero.jpg')}?t=1`, true));
     const c = Object.assign(document.createElement('canvas'), { width: 32, height: 32 }), x = c.getContext('2d', { willReadFrequently: true });
     x.drawImage(i, 0, 0, 32, 32);
     const d = x.getImageData(0, 0, 32, 32).data, cubos = Array.from({ length: 18 }, () => [0, 0, 0]);

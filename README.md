@@ -22,7 +22,7 @@ La primera vez tarda más (unas 3 llamadas a Steam por juego, a 4 por segundo co
 
 La misma interfaz como programa (`escritorio/`, hecho con Electron). Se sincroniza directamente con Steam al abrirla y cada 5 minutos, avisa de los logros nuevos y guarda los datos y la clave, cifrada por Windows, solo en el PC.
 
-- **Instalador:** Actions > Instalador de Windows > Run workflow. Se crea y se prueba en un Windows real, y queda en los artefactos de la ejecución.
+- **Instalador:** Actions > Instalador de Windows > Run workflow. Se crea y se prueba en un Windows real, y queda en un borrador de Releases.
 - **Desarrollo:** `npm install`, `npm run app` para abrirla y `node pruebas/app.mjs` para probarla con un Steam simulado.
 
 ## Sincronizar la web desde tu PC

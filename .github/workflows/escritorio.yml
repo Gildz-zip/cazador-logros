@@ -4,7 +4,7 @@ on:
   workflow_dispatch:
 
 permissions:
-  contents: read
+  contents: write
 
 jobs:
   windows:
@@ -31,14 +31,14 @@ jobs:
         run: Start-Process -Wait -FilePath "dist/Cazador-de-logros-Instalador.exe" -ArgumentList "/S"
       - name: Probar la app instalada
         run: node pruebas/instalada.mjs capturas
-      - uses: actions/upload-artifact@v7
+      # Borrador: solo lo ve el dueño del repositorio hasta que decida publicarlo.
+      - name: Dejar el instalador en un borrador de Releases
         if: always()
-        with:
-          name: capturas
-          path: capturas
-          retention-days: 3
-      - uses: actions/upload-artifact@v7
-        with:
-          name: instalador
-          path: dist/Cazador-de-logros-Instalador.exe
-          retention-days: 3
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          version="app-v$(node -p "require('./package.json').version")"
+          gh release delete "$version" --yes 2>/dev/null || true
+          if [ -d capturas ]; then 7z a -bso0 capturas.zip ./capturas/*; fi
+          gh release create "$version" --draft --title "Cazador de logros para Windows" --notes "Compilada desde $GITHUB_SHA" $(ls dist/Cazador-de-logros-Instalador.exe capturas.zip 2>/dev/null)

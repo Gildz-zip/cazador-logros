@@ -1,0 +1,53 @@
+name: Probar en iPhone
+
+# Abre la web en el motor de Safari y en un iPhone simulado, donde además la instala en la pantalla de inicio.
+on:
+  workflow_dispatch:
+  push:
+    branches: [movil]
+
+permissions:
+  contents: write
+
+jobs:
+  iphone:
+    runs-on: macos-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+        env:
+          ELECTRON_SKIP_BINARY_DOWNLOAD: 1
+      - name: Preparar la web
+        run: |
+          mkdir -p /tmp/ios
+          npm run datos && npm run recalcular
+          sed -i '' "s/?v=dev/?v=prueba/g" web/index.html web/sw.js web/js/*.js
+          PUERTO=8080 nohup node scripts/ver.mjs > /tmp/ver.log 2>&1 &
+      - name: Motor de Safari
+        run: |
+          npx playwright-core install webkit
+          set -o pipefail; node pruebas/movil.mjs http://localhost:8080/ /tmp/ios 2>&1 | tee /tmp/ios/webkit.txt
+      - name: iPhone simulado
+        if: always()
+        run: |
+          brew install xcodegen > /dev/null
+          ID=$(xcrun simctl list devices available -j | python3 -c "
+          import json,sys
+          d=json.load(sys.stdin)['devices']; v=lambda k:[int(x) for x in k.rsplit('iOS-',1)[1].split('-')]
+          l=[(v(k),x['name'].endswith('Pro'),x['name'],x['udid']) for k,s in d.items() if 'iOS-' in k for x in s if x['name'].startswith('iPhone')]
+          l.sort(); print(l[-1][3]); print(l[-1], file=sys.stderr)" 2> /tmp/ios/iphone.txt)
+          xcrun simctl boot "$ID"; xcrun simctl bootstatus "$ID" > /dev/null
+          xcrun simctl status_bar "$ID" override --time 9:41 --batteryState charged --batteryLevel 100 || true
+          cd pruebas/ios && xcodegen > /dev/null
+          set -o pipefail; xcodebuild test -project Prueba.xcodeproj -scheme Prueba -destination "id=$ID" CODE_SIGNING_ALLOWED=NO 2>&1 | grep -E "error|failed|passed|Test Case|\*\*" | tee /tmp/ios/ios.txt
+      - name: Guardar las capturas en una rama temporal
+        if: always()
+        run: |
+          git config --global user.name "github-actions[bot]"; git config --global user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          cd /tmp/ios && for f in *.png; do sips -Z 1400 "$f" > /dev/null; done
+          git init -q . && git add -A && git commit -qm "Capturas de la prueba en iPhone" && git push -q --force "https://x-access-token:${{ github.token }}@github.com/$GITHUB_REPOSITORY" HEAD:refs/heads/capturas-prueba

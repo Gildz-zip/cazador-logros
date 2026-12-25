@@ -1,0 +1,23 @@
+{
+  "id": "./",
+  "name": "Cazador de logros",
+  "short_name": "Logros",
+  "description": "Los logros de Steam que me faltan, ordenados por lo que cuestan.",
+  "lang": "es",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "any",
+  "background_color": "#0b0b14",
+  "theme_color": "#0b0b14",
+  "icons": [
+    { "src": "iconos/icono-192.png", "sizes": "192x192", "type": "image/png" },
+    { "src": "iconos/icono-512.png", "sizes": "512x512", "type": "image/png" },
+    { "src": "iconos/icono-mascara.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ],
+  "shortcuts": [
+    { "name": "Plan de caza", "url": "./#/plan" },
+    { "name": "Biblioteca", "url": "./#/biblioteca" },
+    { "name": "Progreso", "url": "./#/progreso" }
+  ]
+}

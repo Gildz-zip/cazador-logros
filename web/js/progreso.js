@@ -18,6 +18,7 @@ export function calendario(ano) {
   }
   return `<svg class="calendario" viewBox="0 0 742 114" role="img" aria-label="Logros por día en ${ano}">${meses.join('')}${celdas.join('')}</svg>`;
 }
+export const irAHoy = caja => { const f = $('rect.futuro', caja) ?? $$('rect', caja).at(-1); if (caja.scrollWidth > caja.clientWidth) caja.scrollLeft = f.getBoundingClientRect().right - $('svg', caja).getBoundingClientRect().left - caja.clientWidth + 8; };
 export const globoDia = r => r.classList.contains('futuro') ? '' : `<b>${Number(r.dataset.n) ? plural(Number(r.dataset.n), 'logro', 'logros') : 'Ningún logro'}</b>${diaLargo(r.dataset.dia)}`;
 
 // Barras pequeñas con una etiqueta debajo de algunas.
@@ -143,7 +144,7 @@ export async function vistaProgreso() {
       <section class="bloque ancho"><h2>Últimos logros</h2><ul class="logros">${actividad.recientes.slice(0, 24).map(l => logro(l, { conFecha: true })).join('')}</ul></section>`;
     const deAno = () => {
       const a = est.anos[ano];
-      $('.cal', main).innerHTML = calendario(ano);
+      $('.cal', main).innerHTML = calendario(ano); irAHoy($('.cal', main));
       $('#deldia', main).innerHTML = `${ano}: ${plural(a.total, 'logro', 'logros')} en ${plural(a.diasActivos, 'día', 'días')}. Tu mejor día fue el ${diaLargo(a.mejorDia[0])}, con ${num(a.mejorDia[1])}.`;
       $('#horas', main).innerHTML = barritas(a.horas, i => i % 6 === 0 ? `${i}:00` : '', i => `De ${i}:00 a ${(i + 1) % 24}:00`, 'Logros por hora del día');
       $('#semana', main).innerHTML = barritas(a.semana, i => DIAS[i][0].toUpperCase(), i => `Los ${DIAS[i]}${/s$/.test(DIAS[i]) ? '' : 's'}`, 'Logros por día de la semana');

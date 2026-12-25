@@ -1,0 +1,20 @@
+name: Prueba
+options: { bundleIdPrefix: com.gildz.prueba }
+targets:
+  Vacia:
+    type: application
+    platform: iOS
+    deploymentTarget: "17.0"
+    sources: [Vacia.swift]
+    settings: { GENERATE_INFOPLIST_FILE: YES, CODE_SIGNING_ALLOWED: NO }
+  AppTests:
+    type: bundle.ui-testing
+    platform: iOS
+    deploymentTarget: "17.0"
+    sources: [AppTests.swift]
+    dependencies: [{ target: Vacia }]
+    settings: { GENERATE_INFOPLIST_FILE: YES, CODE_SIGNING_ALLOWED: NO }
+schemes:
+  Prueba:
+    build: { targets: { Vacia: all, AppTests: [test] } }
+    test: { targets: [AppTests] }

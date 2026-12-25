@@ -1,6 +1,7 @@
 // Ajustes, conexión con Steam (app de Windows) y datos, privacidad y condiciones.
 import { $, borrarMio, cargarDatos, D, esc, hayMio, num, pc, plural } from './nucleo.js?v=dev';
-import { activarCompartir, ENLACE_APP, htmlCompartir } from './compartir.js?v=dev';
+import { activarCompartir, ENLACE_APP, htmlCompartir, pintarQr, WEB } from './compartir.js?v=dev';
+import { AQUI, instalada, iphone, pasosIphone, tactil } from './movil.js?v=dev';
 
 export const S = { hayClave: true, situacion: { fase: 'reposo' }, act: null }; // estado de la app de Windows
 const enPages = /^([\w-]+)\.github\.io$/.exec(location.hostname);
@@ -12,12 +13,16 @@ export async function vistaAjustes() {
   if (pc) return ajustesPc();
   const hayApp = await fetch('descarga/latest.yml', { cache: 'no-cache' }).then(async r => r.ok ? /version: (.+)/.exec(await r.text())?.[1] : null).catch(() => null);
   return main => {
-    main.innerHTML = `<div class="ancho"><div class="pagina prosa ajustes"><h1>Ajustes</h1>${htmlCompartir()}
-      ${hayApp ? `<h2>App para Windows</h2><p>Se sincroniza con Steam al momento, avisa de cada logro y tiene modo partida. Cada persona usa su propia cuenta y su propia clave de Steam.</p><div class="botones"><a class="boton fuerte" href="${ENLACE_APP}">Descargar la versión ${esc(hayApp)}</a></div><p class="ayuda">Windows avisará de que no conoce al editor, porque la app no lleva firma de pago: «Más información» y «Ejecutar de todas formas».</p>` : ''}
-      ${hayMio() ? '<h2>Borrar lo tuyo</h2><p>Quita de este navegador tu plan, tus notas, tus horas y tus metas.</p><div class="botones"><button type="button" class="boton" id="olvidar">Borrar lo guardado aquí</button></div>' : ''}</div></div>`;
-    activarCompartir(main); activarOlvidar(main);
+    main.innerHTML = `<div class="ancho"><div class="pagina prosa ajustes"><h1>Ajustes</h1>${instalada() ? '' : htmlMovil()}${htmlCompartir()}
+      ${hayApp && !tactil ? `<h2>App para Windows</h2><p>Se sincroniza con Steam al momento, avisa de cada logro y tiene modo partida. Cada persona usa su propia cuenta y su propia clave de Steam.</p><div class="botones"><a class="boton fuerte" href="${ENLACE_APP}">Descargar la versión ${esc(hayApp)}</a></div><p class="ayuda">Windows avisará de que no conoce al editor, porque la app no lleva firma de pago: «Más información» y «Ejecutar de todas formas».</p>` : ''}
+      ${hayMio() ? `<h2>Borrar lo tuyo</h2><p>Quita lo guardado ${AQUI}: tu plan, tus notas, tus horas y tus metas.</p><div class="botones"><button type="button" class="boton" id="olvidar">Borrar lo guardado aquí</button></div>` : ''}</div></div>`;
+    activarCompartir(main); activarOlvidar(main); activarMovil(main);
   };
 }
+// En el iPhone, los pasos; en un ordenador, el código para abrirla en el móvil.
+const htmlMovil = () => iphone ? `<h2>Ponerla como app</h2>${pasosIphone}<p class="ayuda">La app y Safari guardan sus cosas por separado. Para pasar tu plan y tus notas de uno a otro, usa el enlace de aquí abajo.</p>`
+  : tactil ? '' : `<h2>En el iPhone</h2><p>Abre la web en el móvil con este código y añádela a la pantalla de inicio: se abre como una app, a pantalla completa y también sin conexión.</p><div class="en-movil"><div id="qr-web"></div>${pasosIphone}</div>`;
+const activarMovil = main => { const q = $('#qr-web', main); if (q) pintarQr(q, WEB); };
 const activarOlvidar = main => { const b = $('#olvidar', main); if (b) b.onclick = () => { if (b.dataset.seguro) { borrarMio(); b.replaceWith('Borrado.'); } else { b.dataset.seguro = 1; b.textContent = 'Pulsa otra vez para borrarlo'; } }; };
 
 async function ajustesPc() {
@@ -42,6 +47,7 @@ async function ajustesPc() {
       ${casilla('arrancar', a.arrancar, 'Abrirse con Windows', 'Arranca oculta, junto al reloj.')}
       <h2>Imágenes</h2><p>Las carátulas e iconos que ves se guardan en el PC para que carguen al momento y se vean sin conexión. Ahora ocupan <span id="ocupan">${num(a.imagenes.mb, 1)} MB</span>.</p>
       <div class="botones"><button type="button" class="boton" id="bajar">Guardar las de todos mis juegos</button><button type="button" class="boton" id="vaciar">Borrar las guardadas</button></div>
+      ${htmlMovil()}
       ${htmlCompartir()}
       <h2>Horas para el 100 %</h2><p>La app las calcula con el tiempo que te llevaron tus juegos completados y con lo raros que son los logros. Aciertan a medias: la mitad de las veces se quedan entre la mitad y el doble.</p>
       <details ${a.igdb ? 'open' : ''}><summary>Usar las horas medias de IGDB (opcional)</summary><p>IGDB, de Twitch, tiene las horas que tarda la gente en completar muchos juegos. Es gratis para uso personal: crea una aplicación en <a href="https://dev.twitch.tv/console/apps" target="_blank" rel="noopener">dev.twitch.tv</a> y pega aquí sus dos códigos. IGDB solo recibe los números de tus juegos.</p>
@@ -73,7 +79,7 @@ async function ajustesPc() {
       const r = await pc.bajarImagenes(D.juegos.map(j => j.id), D.juegos.filter(j => j.u > 0).map(j => j.id)).catch(() => null); quitar();
       bajar.disabled = false; bajar.textContent = r && !r.cortado ? 'Guardadas' : 'Se ha cortado la conexión. Seguir';
     };
-    activarCompartir(main);
+    activarCompartir(main); activarMovil(main);
     const f2 = $('#igdb', main), r2 = $('.respuesta', f2);
     f2.onsubmit = async e => { e.preventDefault(); const b = $('button', f2); b.disabled = true; b.textContent = 'Comprobando'; const r = await pc.igdb(f2.id.value, f2.secreto.value).catch(() => ({ error: 'No se ha podido guardar.' })); b.disabled = false; b.textContent = 'Guardar'; r2.hidden = false; r2.textContent = r.error ?? 'Guardado. Las horas se actualizan en la próxima sincronización, que empieza ahora.'; r2.classList.toggle('mal', Boolean(r.error)); if (!r.error) { f2.reset(); D.estado && delete D.estado.avisoHoras; } };
     const sin = $('#sin-igdb', main); if (sin) sin.onclick = async () => { await pc.igdb(null, null); dispatchEvent(new HashChangeEvent('hashchange')); };
@@ -134,7 +140,7 @@ export async function vistaDatos() {
       <h2>Dónde están y cómo se borran</h2>
       <p>Los datos están en un repositorio público de GitHub y se publican con GitHub Pages. GitHub, Inc. los aloja en Estados Unidos y en los demás países donde tiene centros de datos, según su <a href="https://docs.github.com/site-policy/privacy-policies/github-general-privacy-statement" target="_blank" rel="noopener">declaración de privacidad</a>. Se actualizan solos varias veces al día. Un juego que sale de la biblioteca o que su dueño excluye deja de publicarse en la siguiente sincronización, aunque puede seguir en el historial del repositorio hasta que se borre.</p>
       <h2>Si estás de visita</h2>
-      <p>La web no usa cookies ni analítica. Tu plan, notas, horas, metas, carátulas y las tarjetas que añadas para compararte se guardan solo en tu navegador. Las imágenes se cargan desde los servidores de Steam y la página desde GitHub, así que ambos reciben tu dirección IP, como en cualquier web.</p>
+      <p>La web no usa cookies ni analítica. Tu plan, notas, horas, metas, carátulas y las tarjetas que añadas para compararte se guardan solo en tu navegador, igual que una copia de las páginas, los datos y las imágenes que ves, para que abra sin conexión. Las imágenes se cargan desde los servidores de Steam y la página desde GitHub, así que ambos reciben tu dirección IP, como en cualquier web.</p>
       ${hayMio() ? '<p><button type="button" class="boton" id="olvidar">Borrar lo guardado en este navegador</button></p>' : ''}${condiciones('web')}`}
       ${calculos}${repo ? `<h2>Código y sincronización</h2><p><a href="${repo}" target="_blank" rel="noopener">Código en GitHub</a>. Si eres el dueño, puedes <a href="${repo}/actions/workflows/sincronizar.yml" target="_blank" rel="noopener">sincronizar ahora</a> con el botón «Run workflow».</p>` : ''}</div></div>`;
     activarOlvidar(main);

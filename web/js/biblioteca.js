@@ -51,7 +51,7 @@ export async function vistaBiblioteca(ver, orden) {
     form.oninput = () => { Object.assign(filtros, Object.fromEntries(new FormData(form))); pintar(); };
     main.onclick = e => {
       const v = e.target.closest('[data-ver]');
-      if (v) { filtros.ver = v.dataset.ver; history.replaceState(null, '', `#/biblioteca/${filtros.ver}`); pintarFichas(); pintar(); $(`[data-ver=${filtros.ver}]`, main).focus(); return; }
+      if (v) { filtros.ver = v.dataset.ver; history.replaceState(history.state, '', `#/biblioteca/${filtros.ver}`); pintarFichas(); pintar(); $(`[data-ver=${filtros.ver}]`, main).focus(); return; }
       const mf = e.target.closest('#mas-filtros');
       if (mf) { mf.setAttribute('aria-expanded', form.classList.toggle('abierto')); return; }
       if (e.target.closest('#limpiar')) { Object.assign(filtros, DE_SERIE, { orden: filtros.orden }); form.texto.value = ''; for (const k of Object.keys(MAS)) form[k].value = filtros[k]; pintar(); form.texto.focus(); return; }

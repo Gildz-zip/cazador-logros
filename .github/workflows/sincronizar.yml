@@ -64,7 +64,7 @@ jobs:
       # El instalador de Windows está en su propia rama, en trozos, porque Git no admite archivos de más de 100 MB.
       - name: Añadir la descarga de la app
         run: |
-          sed -i "s/?v=dev/?v=${GITHUB_SHA::8}/g" web/index.html web/js/*.js
+          sed -i "s/?v=dev/?v=${GITHUB_SHA::8}/g" web/index.html web/sw.js web/js/*.js
           if git fetch -q --depth 1 origin descarga; then
             mkdir -p web/descarga && git archive FETCH_HEAD | tar -x -C web/descarga
             cat web/descarga/instalador.parte-* > web/descarga/Cazador-de-logros-Instalador.exe && rm web/descarga/instalador.parte-*

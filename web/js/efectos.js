@@ -1,6 +1,6 @@
 // Movimiento: cambios de página, inclinación de carátulas, cifras que cuentan, partículas y celebraciones.
 import { $, $$, avance, completado, D, esc, jugado, media, num, pausa, plural, quieto } from './nucleo.js?v=dev';
-import { ambientar, arte, tonoDe, vertical } from './arte.js?v=dev';
+import { ambientar, arte, NEUTRO, tonoDe, vertical } from './arte.js?v=dev';
 import { anillo } from './piezas.js?v=dev';
 
 // ---------- Cambio de página ----------
@@ -15,10 +15,11 @@ export async function transicion(pintar, { volverA, sin } = {}) {
     await pintar();
     if (volverA) marcar($(`.juego[data-id="${volverA}"] .caja, .elegir[data-id="${volverA}"] .caja`));
   });
+  t.ready.catch(() => {}); // si llega otro cambio, este se salta
   t.finished.finally(() => { if (volverA) marcar(null); }).catch(() => {});
   await t.updateCallbackDone;
 }
-export const suave = f => { if (quieto() || !document.startViewTransition) f(); else document.startViewTransition(f); };
+export const suave = f => { if (quieto() || !document.startViewTransition) f(); else document.startViewTransition(f).ready.catch(() => {}); };
 
 // ---------- Inclinación con el ratón ----------
 let inclinada = null;
@@ -85,7 +86,7 @@ let enFiesta = Promise.resolve();
 export const celebrar = j => enFiesta = enFiesta.then(() => fiesta(j)).catch(() => {});
 async function fiesta(j) {
   const d = document.createElement('dialog'), orden = D.juegos.filter(x => completado(x) && (x.l ?? 0) <= (j.l ?? 0)).length;
-  const t = await tonoDe(j);
+  const t = await Promise.race([tonoDe(j), pausa(1200).then(() => NEUTRO)]); // sin esperar de más a la carátula
   d.className = 'fiesta'; d.style.setProperty('--h', t.h); d.style.setProperty('--c', t.c); d.setAttribute('aria-label', `${j.n} completado`);
   d.innerHTML = `<img class="tras" src="${arte(j.id, 'library_hero.jpg')}" alt="" data-paso="logotipo"><div class="rayos"></div>
     <div class="carta">${vertical(j, 'inclina')}${anillo(100)}</div>
@@ -107,7 +108,7 @@ export async function entrada(listos) {
   try { ya ||= sessionStorage.getItem('entrada') === '1'; sessionStorage.setItem('entrada', '1'); } catch { /* sin almacenamiento */ }
   if (ya) { e.remove(); await listos; return; }
   e.hidden = false;
-  await Promise.all([listos, pausa(950)]);
+  await Promise.all([listos, pausa(document.documentElement.classList.contains('instalada') ? 420 : 950)]);
   e.classList.add('fuera'); setTimeout(() => e.remove(), 600);
 }
 export { ambientar, avance };

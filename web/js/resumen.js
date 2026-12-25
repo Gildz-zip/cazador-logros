@@ -3,7 +3,7 @@ import { $, D, diaLargo, esc, lotiene, num, pct, plural, quieto } from './nucleo
 import { ambientar, arte, ponerLogo, ponerTono, tonoDe, vertical } from './arte.js?v=dev';
 import { globoSobre, ICONO, ico, mostrarGlobo, ocultarGlobo, vacia } from './piezas.js?v=dev';
 import { cifra, vigilar } from './efectos.js?v=dev';
-import { calendario, globoDia } from './progreso.js?v=dev';
+import { calendario, globoDia, irAHoy } from './progreso.js?v=dev';
 
 // Un hexágono por logro, agrupados por juego: caen y se apilan. Los de menos del 10 % van en dorado.
 function lluvia(lienzo, e, tonos) {
@@ -80,6 +80,6 @@ export async function vistaResumen(arg) {
     globoSobre($('.ritmo-ano .cal', main), 'rect', globoDia);
     globoSobre($('.reloj', main), '[data-h]', x => `<b>${plural(e.horas[x.dataset.h], 'logro', 'logros')}</b>De ${x.dataset.h}:00 a ${(Number(x.dataset.h) + 1) % 24}:00`);
     $('.bajar', main).onclick = () => $('.pila', main).scrollIntoView({ behavior: quieto() ? 'auto' : 'smooth' });
-    vigilar(main);
+    vigilar(main); irAHoy($('.ritmo-ano .cal', main));
   };
 }

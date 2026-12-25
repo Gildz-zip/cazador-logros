@@ -4,6 +4,7 @@ import { ambientar, vertical } from './arte.js?v=dev';
 import { avisar, logro, nuevoVigia, porTandas, vacia } from './piezas.js?v=dev';
 import { juegoElegido } from './inicio.js?v=dev';
 import { descargar, ENLACE_APP } from './compartir.js?v=dev';
+import { AQUI } from './movil.js?v=dev';
 
 const CLAVE = 'cazador-amigos';
 export const amigos = () => leerLocal(CLAVE, []);
@@ -35,7 +36,7 @@ export async function vistaAmigos(arg, juego) {
       ${lista.length ? `<div class="fichas amigos">${lista.map((a, i) => `<a href="#/amigos/${i}" ${i === Number(arg) && t ? 'aria-current="true"' : ''}>${esc(a.nombre)}</a>`).join('')}</div>` : ''}
       <div id="duelo"></div>
       <div class="botones pie-amigos"><button type="button" class="boton ${lista.length ? '' : 'fuerte'}" id="anadir">Añadir la tarjeta de un amigo</button><button type="button" class="boton" id="mia">Guardar mi tarjeta</button>${pc ? '<button type="button" class="boton" id="invitar">Copiar el enlace para que se instale la app</button>' : ''}${t ? '<button type="button" class="boton" id="quitar">Quitar esta tarjeta</button>' : ''}<input type="file" accept=".json,application/json" hidden></div>
-      <p class="tenue nota">La tarjeta lleva tu nombre, tus juegos con logros, las horas y qué logros tienes. No lleva tu clave ni el número de tu cuenta. Las que añades se quedan en ${pc ? 'este PC' : 'este navegador'}.</p></section>`;
+      <p class="tenue nota">La tarjeta lleva tu nombre, tus juegos con logros, las horas y qué logros tienes. No lleva tu clave ni el número de tu cuenta. Las que añades se quedan ${AQUI}.</p></section>`;
     const f = $('input[type=file]', main);
     $('#anadir', main).onclick = () => f.click();
     f.onchange = async () => {

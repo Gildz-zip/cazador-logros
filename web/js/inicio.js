@@ -3,6 +3,7 @@ import { ambientar, apaisada, arte, ponerLogo, vertical } from './arte.js?v=dev'
 import { avisoJuego, botonJugar, botonMarca, elegir, falta, ICONO, ico, marcador, tira, vacia, vigilarTiras } from './piezas.js?v=dev';
 import { cifra, vigilar } from './efectos.js?v=dev';
 import { sorprender } from './sorpresa.js?v=dev';
+import { invitar } from './movil.js?v=dev';
 
 let elegidoId = null, repartida = false;
 export const juegoElegido = () => D.porId.get(elegidoId) ?? D.juegos.filter(VER.curso[1]).sort(ORDENES.reciente[1])[0] ?? D.juegos[0] ?? null;
@@ -65,7 +66,7 @@ export async function vistaInicio() {
       const b = $('.elegir[aria-pressed=true]', main), c = b?.parentElement;
       if (b && b.offsetLeft > c.clientWidth - 200) c.scrollTo({ left: b.offsetLeft - 200, behavior: 'instant' });
     } else ambientar(null);
-    vigilarTiras(main); vigilar(main);
+    invitar(main); vigilarTiras(main); vigilar(main);
     $$('.carril', main).forEach(c => c.onkeydown = e => {
       const d = { ArrowRight: 1, ArrowLeft: -1 }[e.key], hijo = d && document.activeElement.closest('.carril > *');
       const s = hijo && (d > 0 ? hijo.nextElementSibling : hijo.previousElementSibling);

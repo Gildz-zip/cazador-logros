@@ -17,7 +17,7 @@ export function abrirBuscador() {
   if ($('dialog[open]')) return;
   const d = document.createElement('dialog');
   d.className = 'buscador'; d.setAttribute('aria-label', 'Buscar');
-  d.innerHTML = `<label class="caja-b">${ICONO.buscar}<input type="search" placeholder="Busca un juego, un logro o lo que hay que hacer" aria-label="Buscar" autocomplete="off" spellcheck="false" role="combobox" aria-expanded="true" aria-controls="res"><kbd>Esc</kbd></label><div class="res" id="res" role="listbox"></div>`;
+  d.innerHTML = `<label class="caja-b">${ICONO.buscar}<input type="search" placeholder="Busca un juego, un logro o lo que hay que hacer" aria-label="Buscar" autocomplete="off" spellcheck="false" role="combobox" aria-expanded="true" aria-controls="res"><kbd>Esc</kbd></label><button type="button" class="cancelar">Cancelar</button><div class="res" id="res" role="listbox"></div>`;
   document.body.append(d); d.showModal();
   const campo = $('input', d), res = $('.res', d); let sel = 0, turno = 0, espera;
   const fila = (h, img, t, s, dcha = '') => `<a href="${h}" role="option" tabindex="-1">${img}<span><b>${t}</b><small>${s}</small></span>${dcha ? `<em>${dcha}</em>` : ''}</a>`;
@@ -46,7 +46,7 @@ export function abrirBuscador() {
     else if (e.key === 'Escape') { e.preventDefault(); d.close(); } // si no, la primera pulsación solo borra el texto
     else if (e.key === 'Enter') { e.preventDefault(); $$('a', res)[sel]?.click(); }
   };
-  d.onclick = e => { if (e.target === d || e.target.closest('a')) d.close(); };
+  d.onclick = e => { if (e.target === d || e.target.closest('a, .cancelar')) d.close(); };
   d.onclose = () => d.remove();
   buscar(); preparar().catch(() => {});
 }

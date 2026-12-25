@@ -748,7 +748,7 @@ code{background:var(--mas-alto);padding:.12em .4em;border-radius:.375rem;font-si
   .mandos{margin-left:0}
   .jugando{max-width:9rem}
   /* El menú pasa abajo, al alcance del pulgar */
-  nav{position:fixed;inset:auto max(.75rem,env(safe-area-inset-left,0px)) max(.625rem,calc(var(--inf) - .375rem));z-index:25;justify-content:space-around;gap:0;padding:.3125rem;border-radius:1.9rem;background:color-mix(in oklch,var(--alto) 80%,transparent);-webkit-backdrop-filter:blur(1.5rem) saturate(1.8);backdrop-filter:blur(1.5rem) saturate(1.8);box-shadow:inset 0 0 0 1px rgb(255 255 255/.11),inset 0 1px 0 rgb(255 255 255/.14),0 .75rem 2rem rgb(0 0 0/.45);view-transition-name:menu}
+  nav{position:fixed;inset:auto max(.75rem,env(safe-area-inset-left,0px)) max(.625rem,calc(var(--inf) - .375rem));z-index:25;justify-content:space-around;gap:0;padding:.3125rem;border-radius:1.9rem;background:color-mix(in oklch,var(--alto) 86%,transparent);-webkit-backdrop-filter:blur(1.5rem) saturate(1.8);backdrop-filter:blur(1.5rem) saturate(1.8);box-shadow:inset 0 0 0 1px rgb(255 255 255/.11),inset 0 1px 0 rgb(255 255 255/.14),0 .75rem 2rem rgb(0 0 0/.45);view-transition-name:menu}
   nav a{flex:1;flex-direction:column;gap:.125rem;padding:.4rem .125rem .35rem;font-size:.7rem;border-radius:1.6rem;min-width:0}
   nav a svg,.pc nav a svg{display:block;width:1.35rem;height:1.35rem}
   .pildora{border-radius:1.6rem;background:rgb(255 255 255/.14)}
@@ -770,7 +770,7 @@ code{background:var(--mas-alto);padding:.12em .4em;border-radius:.375rem;font-si
   .marcador p{max-width:none}
   .frente{position:relative;flex-direction:column;align-items:flex-start;gap:1.25rem;padding-top:.5rem}
   .portada{width:9rem}
-  .cambiar{inset:auto .5rem .5rem auto;opacity:1}
+  .cambiar{inset:.5rem .5rem auto auto;justify-items:end;opacity:1}
   .cambiar button{width:2.25rem;height:2.25rem;padding:0;gap:0;font-size:0;border-radius:50%}
   .cambiar #original{width:auto;padding:0 .7rem;font-size:.75rem;border-radius:2rem}
   /* El logotipo, al lado de la carátula */
@@ -852,6 +852,7 @@ code{background:var(--mas-alto);padding:.12em .4em;border-radius:.375rem;font-si
   .notar{width:2.5rem;height:2.5rem}
   .mandos>*{width:2.625rem;height:2.625rem}
   .flecha:disabled{opacity:.2}
+  dialog :focus-visible{outline:0}
 }
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{transition:none!important;animation:none!important}::view-transition-group(*),::view-transition-old(*),::view-transition-new(*){animation:none!important}}
 @media (prefers-reduced-motion:no-preference){

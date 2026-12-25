@@ -39,7 +39,7 @@ jobs:
   iphone:
     needs: safari
     if: always()
-    runs-on: macos-latest
+    runs-on: macos-15-intel # los Mac con chip de Apple de GitHub suelen tener cola
     timeout-minutes: 45
     steps:
       - uses: actions/checkout@v7

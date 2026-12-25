@@ -23,19 +23,25 @@ final class AppTests: XCTestCase {
         safari.launch(); sleep(3)
         XCUIDevice.shared.system.open(URL(string: "http://localhost:8080/")!); sleep(14); foto("20-safari")
         _ = pulsar(safari, ["Continue", "Not Now"], 1)
+        _ = pulsar(safari, ["xmark.circle.fill", "Close"], 3); sleep(1) // El consejo de Safari tapa el botón «•••».
         if !pulsar(safari, ["ShareButton", "Share"], 4) {
             XCTAssertTrue(pulsar(safari, ["MoreMenuButton", "More", "PageFormatMenuButton", "Page Menu"], 5)); sleep(1); foto("21-menu"); anotar("21-menu", safari)
             XCTAssertTrue(pulsar(safari, ["Share", "ShareButton"], 5))
         }
         sleep(2); foto("22-compartir")
+        anotar("22-compartir", safari)
         var puesta = false
-        for _ in 0..<5 where !puesta { puesta = pulsar(safari, ["Add to Home Screen", "View More", "More"], 2); if !puesta { safari.swipeUp() } }
+        for _ in 0..<6 where !puesta {
+            puesta = pulsar(safari, ["Add to Home Screen"], 2)
+            if !puesta && !pulsar(safari, ["View More"], 1) { safari.swipeUp() }
+        }
+        XCTAssertTrue(puesta)
         sleep(2); foto("23-anadir"); anotar("23-anadir", safari)
-        if !pulsar(safari, ["Add"], 4) { _ = pulsar(safari, ["Add to Home Screen"], 3); sleep(2); foto("23-anadir-2"); XCTAssertTrue(pulsar(safari, ["Add"], 4)) }
+        XCTAssertTrue(pulsar(safari, ["Add"], 6))
         sleep(3); XCUIDevice.shared.press(.home); sleep(2)
         let icono = inicio.icons["Logros"].firstMatch
         for _ in 0..<4 where !(icono.exists && icono.isHittable) { inicio.swipeLeft(); sleep(1) }
-        foto("24-inicio"); XCTAssertTrue(icono.exists)
+        foto("24-inicio"); guard icono.exists else { anotar("24-inicio", inicio); return XCTFail("No está en la pantalla de inicio") }
         icono.tap(); usleep(350_000); foto("25-arranque-a"); usleep(500_000); foto("25-arranque-b"); sleep(12); foto("26-app")
         let app = XCUIApplication(bundleIdentifier: "com.apple.webapp"); anotar("26-app", app)
         let p = inicio.coordinate(withNormalizedOffset: .zero), t = inicio.frame.size

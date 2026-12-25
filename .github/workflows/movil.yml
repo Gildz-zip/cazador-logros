@@ -39,7 +39,7 @@ jobs:
   # Safari en un iPhone simulado: se abre y se mira cómo carga. En un Mac con Intel, que va lento pero no hace cola.
   iphone:
     needs: safari
-    if: always()
+    if: always() && github.event_name == 'workflow_dispatch'
     runs-on: macos-15-intel
     timeout-minutes: 35
     steps:
@@ -66,8 +66,6 @@ jobs:
 
   # Instalada en la pantalla de inicio y abierta como app. Necesita un Mac con chip de Apple.
   instalada:
-    needs: safari
-    if: always()
     runs-on: macos-latest
     timeout-minutes: 45
     steps:

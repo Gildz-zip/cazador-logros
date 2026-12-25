@@ -1,6 +1,6 @@
 {
   "name": "cazador-logros",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "private": true,
   "type": "module",
   "engines": {
@@ -11,7 +11,9 @@
     "ver": "node scripts/ver.mjs",
     "probar": "node --test pruebas/*.test.mjs",
     "app": "electron .",
-    "instalador": "node escritorio/empaquetar-datos.mjs && electron-builder --win --config escritorio/instalador.yml"
+    "instalador": "node escritorio/empaquetar-datos.mjs && electron-builder --win --config escritorio/instalador.yml --publish never",
+    "recalcular": "node scripts/sincronizar.mjs --recalcular",
+    "datos": "mkdir -p web/datos && git fetch -q --depth 1 origin datos && git archive FETCH_HEAD | tar -x -C web/datos"
   },
   "description": "Qué logros de Steam me faltan, ordenados por lo que cuesta conseguirlos",
   "author": "Gildz",
@@ -20,5 +22,8 @@
     "electron": "^45.8.2",
     "electron-builder": "^26.18.0",
     "playwright-core": "^1.66.1"
+  },
+  "dependencies": {
+    "electron-updater": "^6.8.11"
   }
 }

@@ -9,9 +9,10 @@ export function steamSimulado({ juegos, privado = false, fallos = {}, partida = 
     const j = juegos.find(x => x.id === registro.at(-1).app);
     switch (ruta) {
       case 'ISteamUser/ResolveVanityURL': return json(200, { response: q.get('vanityurl') === 'nadie' ? { success: 42 } : { success: 1, steamid: '76561190000000000' } });
-      case 'ISteamUser/GetPlayerSummaries': return json(200, { response: { players: [{ steamid: q.get('steamids'), ...(partida() && { gameid: String(partida()) }) }] } });
+      case 'ISteamUser/GetPlayerSummaries': return json(200, { response: { players: [{ steamid: q.get('steamids'), personaname: 'Jugador de prueba', ...(partida() && { gameid: String(partida()), gameextrainfo: juegos.find(x => x.id === partida())?.n }) }] } });
       case 'IPlayerService/GetOwnedGames': return json(200, { response: privado ? {} : { game_count: juegos.length, games: juegos.filter(x => !x.ajeno).map(x => ({ appid: x.id, name: x.n, playtime_forever: x.m, rtime_last_played: x.r, img_icon_url: 'abc', has_community_visible_stats: true })) } });
       case 'ISteamUserStats/GetPlayerAchievements':
+        if (!j) return json(400, { playerstats: { error: 'Requested app has no stats', success: false } });
         if (j.privado) return json(403, { playerstats: { error: 'Profile is not public', success: false } });
         if (!j.logros) return json(400, { playerstats: { error: 'Requested app has no stats', success: false } });
         return json(200, { playerstats: { gameName: j.n, success: true, achievements: j.logros.map(l => ({ apiname: l.i, achieved: l.t ? 1 : 0, unlocktime: l.t || 0, name: l.n, description: l.o ? '' : l.d })) } });

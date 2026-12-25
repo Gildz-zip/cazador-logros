@@ -3,7 +3,9 @@ import assert from 'node:assert/strict';
 import { mkdtemp, readFile, readdir } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { esfuerzo, sincronizar } from '../scripts/sincronizar.mjs';
+import { horasDeIgdb } from '../scripts/igdb.mjs';
+import { esfuerzo, rachas } from '../scripts/resumenes.mjs';
+import { recalcular, sincronizar } from '../scripts/sincronizar.mjs';
 import { steamSimulado } from './steam-simulado.mjs';
 
 const DIA = 86400, T0 = 1_800_000_000;
@@ -71,8 +73,14 @@ test('detecta logros nuevos en un juego ya completado', async () => {
   await e.lanzar();
   juegos[1].logros.push(logro('DLC', 3, null));
   await e.lanzar(T0 + 15 * DIA);
-  const dos = (await e.ver('juegos.json')).find(j => j.id === 20);
-  assert.deepEqual([dos.u, dos.c], [2, 3]);
+  let dos = (await e.ver('juegos.json')).find(j => j.id === 20);
+  assert.deepEqual([dos.u, dos.c, dos.w], [2, 3, { t: T0 + 15 * DIA, c: 2 }], 'queda marcado como 100 % perdido');
+  await e.lanzar(T0 + 30 * DIA);
+  assert.equal((await e.ver('juegos.json')).find(j => j.id === 20).w.c, 2, 'la marca se conserva');
+  juegos[1].logros[2].t = T0 + 31 * DIA; juegos[1].m += 5;
+  await e.lanzar(T0 + 31 * DIA + 60);
+  dos = (await e.ver('juegos.json')).find(j => j.id === 20);
+  assert.deepEqual([dos.u, dos.w], [3, undefined], 'y se quita al volver al 100 %');
 });
 
 test('respeta el límite, guarda lo hecho y sigue la próxima vez', async () => {
@@ -185,4 +193,70 @@ test('un logro común pendiente cuesta menos que uno raro', () => {
   assert.ok(esfuerzo([40], 80) < esfuerzo([40, 40], 80));
   assert.ok(esfuerzo([2, 2, 2], 80) < esfuerzo([0.1], 80), 'tres poco comunes antes que uno rarísimo');
   assert.equal(esfuerzo([], 80), 0);
+});
+
+test('avisa cuando un juego completado recibe logros nuevos', async () => {
+  const juegos = biblioteca(), e = await preparar(juegos);
+  await e.lanzar();
+  juegos[1].logros.push(logro('DLC1', 3, null), logro('DLC2', 2, null));
+  const r = await e.lanzar(T0 + 15 * DIA);
+  assert.deepEqual(r.novedades, [{ perdido: true, id: 20, juego: 'Dos', nuevos: 2 }]);
+  assert.deepEqual((await e.lanzar(T0 + 30 * DIA)).novedades, []);
+});
+
+test('los juegos devueltos se añaden con «juegosExtra»', async () => {
+  const juegos = [...biblioteca(), { id: 50, n: 'Devuelto', ajeno: true, logros: [logro('A', 30, T0 - DIA), logro('B', 10, null)] }], e = await preparar(juegos);
+  await e.lanzar(T0, { juegosExtra: [50] });
+  const x = (await e.ver('juegos.json')).find(j => j.id === 50);
+  assert.deepEqual([x.n, x.u, x.c, x.m, x.x], ['Devuelto', 1, 2, null, 1]);
+});
+
+test('estadísticas: días, rachas, completados y evolución de la media', async () => {
+  const e = await preparar(biblioteca());
+  await e.lanzar();
+  const s = await e.ver('estadisticas.json');
+  assert.equal(Object.values(s.dias).reduce((a, b) => a + b), 3);
+  const anos = Object.values(s.anos);
+  assert.equal(anos.reduce((n, a) => n + a.total, 0), 3);
+  assert.deepEqual(anos.flatMap(a => a.completados.map(c => c[0])), [20]);
+  const [, media, completos, logros] = s.evolucion.at(-1);
+  assert.deepEqual([media, completos, logros], [66.67, 1, 3], 'un juego a 1/3 y otro a 2/2');
+  assert.deepEqual(rachas({ '2026-02-27': 1, '2026-02-28': 3, '2026-03-01': 1, '2026-03-05': 2 }), { mejor: { n: 3, desde: '2026-02-27', hasta: '2026-03-01' }, ultima: { n: 1, desde: '2026-03-05', hasta: '2026-03-05' } });
+});
+
+test('buscador y tarjeta de amigo, sin datos privados', async () => {
+  const e = await preparar(biblioteca());
+  await e.lanzar();
+  assert.deepEqual((await e.ver('buscador.json'))[0], [10, [['Logro A', 'Haz A', 80, 1], ['Logro B', 'Haz B', 40.3, 0], ['Logro C', '', 1.2, 0]]]);
+  const t = await e.ver('tarjeta.json');
+  assert.deepEqual(t.juegos.map(j => [j[0], j[2], j[3], Buffer.from(j[5], 'base64')[0]]), [[10, 1, 3, 0b001], [20, 2, 2, 0b11]]);
+  assert.doesNotMatch(JSON.stringify(t), /SECRETA|7656119/);
+});
+
+test('horas: usa IGDB si hay cuenta y, si falla, sigue con la estimación propia', async () => {
+  const peticiones = [];
+  const pedir = async (url, o) => {
+    const u = String(url); peticiones.push([u, String(o.body)]);
+    if (u.includes('oauth2')) return new Response(JSON.stringify(/client_secret=malo/.test(String(o.body)) ? {} : { access_token: 'FICHA' }), { status: /client_secret=malo/.test(String(o.body)) ? 403 : 200 });
+    assert.equal(o.headers.Authorization, 'Bearer FICHA');
+    return new Response(JSON.stringify(u.endsWith('external_games') ? [{ game: 900, uid: '10' }, { game: 901, uid: '10' }] : [{ game_id: 900, completely: 36000, count: 12 }, { game_id: 901, completely: 7200, count: 2 }]));
+  };
+  const h = await horasDeIgdb({ id: 'i', secreto: 's', juegos: [10, 20], pedir, dormir: async () => {}, ahora: T0 });
+  assert.deepEqual(h, { 10: { t: T0, h: 10, k: 12 }, 20: { t: T0 } });
+  peticiones.length = 0;
+  await horasDeIgdb({ id: 'i', secreto: 's', juegos: [10, 20], guardadas: h, pedir, dormir: async () => {}, ahora: T0 + DIA });
+  assert.equal(peticiones.length, 0, 'no repite lo que ya tiene');
+  const e = await preparar(biblioteca());
+  await sincronizar({ config, clave: 'x', carpeta: e.carpeta, pedir: e.pedir, dormir: async () => {}, ahora: T0, registrar: () => {}, igdb: { id: 'i', secreto: 'malo', pedir, dormir: async () => {} } });
+  assert.match((await e.ver('estado.json')).avisoHoras, /rechazado/);
+  assert.ok((await e.ver('juegos.json'))[0].h > 0);
+});
+
+test('recalcular da el mismo resultado que sincronizar, sin llamar a Steam', async () => {
+  const e = await preparar(biblioteca());
+  await e.lanzar();
+  const nombres = ['juegos.json', 'actividad.json', 'estadisticas.json', 'buscador.json', 'tarjeta.json'], antes = await Promise.all(nombres.map(e.ver)), n = e.registro.length;
+  await recalcular({ carpeta: e.carpeta, config, ahora: T0 });
+  assert.deepEqual(await Promise.all(nombres.map(e.ver)), antes);
+  assert.equal(e.registro.length, n);
 });

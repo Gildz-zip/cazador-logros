@@ -2,32 +2,38 @@
 <html lang="es">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Cazador de logros</title>
 <meta name="description" content="Qué logros de Steam me faltan, ordenados por lo que cuesta conseguirlos.">
 <meta name="theme-color" content="#16141c">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%2316141c'/%3E%3Cpath d='M16 4l10.4 6v12L16 28 5.6 22V10z' fill='none' stroke='%23F6C65B' stroke-width='2.6' stroke-linejoin='round'/%3E%3Cpath d='M11 16.3l3.6 3.5 6.6-7' fill='none' stroke='%23F6C65B' stroke-width='2.8' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E">
 <link rel="preload" href="fuentes/mona-sans-latin-wdth-normal.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="estilo.css?v=8">
+<link rel="stylesheet" href="estilo.css?v=dev">
 </head>
 <body>
+<div class="entrada-app" id="entrada" aria-hidden="true" hidden><svg viewBox="0 0 32 32"><path pathLength="100" d="M16 4l10.4 6v12L16 28 5.6 22V10z"/><path pathLength="100" d="M11 16.3l3.6 3.5 6.6-7"/></svg></div>
 <a class="saltar" href="#contenido">Saltar al contenido</a>
+<div class="fondo" id="fondo" aria-hidden="true"></div>
 <header class="cabecera" id="cabecera">
   <a class="marca" href="#/"><svg viewBox="0 0 32 32" aria-hidden="true"><path d="M16 4l10.4 6v12L16 28 5.6 22V10z"/><path d="M11 16.3l3.6 3.5 6.6-7"/></svg><span>Cazador de logros</span></a>
-  <nav aria-label="Secciones">
-    <a href="#/" data-ruta="">Inicio</a>
-    <a href="#/biblioteca" data-ruta="biblioteca">Biblioteca</a>
-    <a href="#/progreso" data-ruta="progreso">Progreso</a>
-    <a href="#/raros" data-ruta="raros">Vitrina</a>
+  <nav aria-label="Secciones"><i class="pildora" aria-hidden="true"></i>
+    <a href="#/" data-ruta="" data-icono="inicio"><span>Inicio</span></a>
+    <a href="#/biblioteca" data-ruta="biblioteca" data-icono="biblioteca"><span>Biblioteca</span></a>
+    <a href="#/plan" data-ruta="plan" data-icono="plan"><span>Plan</span></a>
+    <a href="#/progreso" data-ruta="progreso" data-icono="progreso"><span>Progreso</span></a>
+    <a href="#/raros" data-ruta="raros" data-icono="vitrina"><span>Vitrina</span></a>
+    <a href="#/amigos" data-ruta="amigos" data-icono="amigos"><span>Amigos</span></a>
   </nav>
+  <a class="jugando" id="en-partida" href="#/partida" hidden></a>
   <p class="sincro" id="sincro"></p>
+  <div class="mandos"><button type="button" data-buscar data-icono="buscar" aria-label="Buscar" title="Buscar (Ctrl+K)"></button><a href="#/ajustes" data-ruta="ajustes" data-icono="ajustes" aria-label="Ajustes" title="Ajustes"></a></div>
 </header>
-<div class="fondo" id="fondo" aria-hidden="true"></div>
 <main id="contenido" tabindex="-1"><p class="ancho cargando">Cargando tus juegos…</p></main>
 <footer class="pie ancho">
   <p>Datos de <a href="https://store.steampowered.com/" target="_blank" rel="noopener">Steam</a> obtenidos con la <a href="https://steamcommunity.com/dev" target="_blank" rel="noopener">Steam Web API</a>. Web personal, sin relación con Valve ni respaldada por ella. Steam es una marca de Valve Corporation. <a href="#/datos">Datos, privacidad y condiciones</a></p>
 </footer>
-<div class="globo" id="globo" role="status" hidden></div>
-<script src="app.js?v=8"></script>
+<div class="avisos" id="avisitos" role="status" aria-live="polite"></div>
+<div class="globo" id="globo" hidden></div>
+<script type="module" src="js/app.js?v=dev"></script>
 </body>
 </html>

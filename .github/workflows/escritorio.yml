@@ -1,15 +1,23 @@
-name: Instalador de Windows
+name: App de Windows
 
+# Crea el instalador, lo prueba en un Windows real y lo deja en la web para descargarlo y para que las
+# apps instaladas se actualicen. Antes de lanzarla, sube el número de versión en package.json.
 on:
   workflow_dispatch:
+    inputs:
+      publicar:
+        description: Publicar si las pruebas pasan
+        type: boolean
+        default: true
 
 permissions:
   contents: write
+  actions: write
 
 jobs:
   windows:
     runs-on: windows-latest
-    timeout-minutes: 30
+    timeout-minutes: 45
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-node@v7
@@ -17,28 +25,51 @@ jobs:
           node-version: 22
           cache: npm
       - run: npm ci
+      - name: Traer los datos
+        shell: bash
+        run: mkdir -p web/datos && git fetch -q --depth 1 origin datos && git archive FETCH_HEAD | tar -x -C web/datos && npm run recalcular
       - run: npm run probar
       - name: Crear el instalador
         run: npm run instalador
+      - name: Crear otra versión para probar la actualización
+        shell: bash
+        run: npx electron-builder --win --config escritorio/instalador.yml --publish never -c.extraMetadata.version=99.0.0 -c.directories.output=dist-prueba > /dev/null
       - name: Pantalla a 1920 x 1080
         shell: powershell
         continue-on-error: true
         run: Set-DisplayResolution -Width 1920 -Height 1080 -Force
       - name: Probar la app con un Steam simulado
-        run: node pruebas/app.mjs capturas
-      - name: Instalar
+        shell: bash
+        run: mkdir -p capturas && node pruebas/app.mjs capturas 2>&1 | tee capturas/app.txt; exit ${PIPESTATUS[0]}
+      - name: Instalar encima de la primera versión
         shell: pwsh
-        run: Start-Process -Wait -FilePath "dist/Cazador-de-logros-Instalador.exe" -ArgumentList "/S"
-      - name: Probar la app instalada
-        run: node pruebas/instalada.mjs capturas
-      # Borrador: solo lo ve el dueño del repositorio hasta que decida publicarlo.
-      - name: Dejar el instalador en un borrador de Releases
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release download app-v1.0.0 --pattern '*.exe' --dir anterior 2>$null
+          if (Test-Path anterior/*.exe) {
+            Start-Process -Wait -FilePath (Get-Item anterior/*.exe).FullName -ArgumentList "/S"
+            Start-Process "$env:LOCALAPPDATA/Programs/cazador-logros/Cazador de logros.exe"
+            Start-Sleep 15
+          } else { node -e "const{gunzipSync}=require('zlib'),fs=require('fs'),p=require('path'),d=p.join(process.env.APPDATA,'cazador-logros','datos');fs.mkdirSync(p.join(d,'logros'),{recursive:true});for(const[n,t]of Object.entries(JSON.parse(gunzipSync(fs.readFileSync('escritorio/recursos/datos-iniciales.json.gz')))))fs.writeFileSync(p.join(d,n),t)" }
+          $global:LASTEXITCODE = 0
+          Start-Process -Wait -FilePath "dist/Cazador-de-logros-Instalador.exe" -ArgumentList "/S"
+      - name: Probar la app instalada y su actualización
+        shell: bash
+        run: node pruebas/instalada.mjs capturas dist-prueba 2>&1 | tee capturas/instalada.txt; exit ${PIPESTATUS[0]}
+      - name: Guardar las capturas en una rama temporal
         if: always()
+        shell: bash
+        run: |
+          git config --global user.name "github-actions[bot]"; git config --global user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          cd capturas && git init -q . && git add -A && git commit -qm "Capturas de la prueba" && git push -q --force "https://x-access-token:${{ github.token }}@github.com/$GITHUB_REPOSITORY" HEAD:refs/heads/capturas-prueba
+      - name: Dejar el instalador en su rama
+        if: inputs.publicar
         shell: bash
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          version="app-v$(node -p "require('./package.json').version")"
-          gh release delete "$version" --yes 2>/dev/null || true
-          if [ -d capturas ]; then 7z a -bso0 capturas.zip ./capturas/*; fi
-          gh release create "$version" --draft --title "Cazador de logros para Windows" --notes "Compilada desde $GITHUB_SHA" $(ls dist/Cazador-de-logros-Instalador.exe capturas.zip 2>/dev/null)
+          mkdir salida && cp dist/latest.yml salida/ && split -b 45m dist/Cazador-de-logros-Instalador.exe salida/instalador.parte-
+          cat salida/instalador.parte-* | cmp - dist/Cazador-de-logros-Instalador.exe
+          cd salida && git init -q . && git add -A && git commit -qm "App de Windows $(node -p "require('../package.json').version")" && git push -q --force "https://x-access-token:$GH_TOKEN@github.com/$GITHUB_REPOSITORY" HEAD:refs/heads/descarga
+          cd .. && gh workflow run sincronizar.yml -f soloPublicar=true

@@ -3,7 +3,7 @@
   "nombre": "Gildz",
   "idioma": "spanish",
   "zonaHoraria": "Europe/Madrid",
-  "juegosExtra": [],
+  "juegosExtra": [381210, 2200780, 2231010, 2461430, 1350650, 817190, 776370, 728440, 1607130, 1372320, 1541780, 1184160, 1293230, 1071120, 776960, 1012560, 559650, 550650, 386360, 293540, 206210, 236110, 263500, 99900, 208090],
   "excluir": [],
   "maxLlamadasPorSincronizacion": 5000,
   "maxLlamadasPorDia": 20000,

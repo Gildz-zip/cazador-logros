@@ -10,11 +10,11 @@ files:
   - escritorio/principal.mjs
   - escritorio/preload.cjs
   - escritorio/recursos/icono.ico
-  - scripts/sincronizar.mjs
-  - scripts/steam.mjs
+  - escritorio/imagenes.mjs
+  - scripts/*.mjs
+  - "!scripts/ver.mjs"
   - web/**/*
   - "!web/datos${/*}"
-  - "!node_modules${/*}"
 extraResources:
   - from: escritorio/recursos/datos-iniciales.json.gz
     to: datos-iniciales.json.gz
@@ -34,6 +34,7 @@ win:
     - target: nsis
       arch: x64
 nsis:
+  differentialPackage: false
   oneClick: true
   perMachine: false
   artifactName: Cazador-de-logros-Instalador.exe
@@ -42,4 +43,7 @@ nsis:
   runAfterFinish: true
   language: "3082"
   installerLanguages: [es_ES]
-publish: null
+# De aquí se descargan las versiones nuevas. Al crear el instalador no se sube nada.
+publish:
+  provider: generic
+  url: https://gildz-zip.github.io/cazador-logros/descarga/

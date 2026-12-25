@@ -4,6 +4,11 @@ on:
   schedule:
     - cron: "17 */6 * * *" # cada 6 horas (hora UTC)
   workflow_dispatch:
+    inputs:
+      soloPublicar:
+        description: Publicar sin preguntar a Steam
+        type: boolean
+        default: false
   push:
     branches: [main]
 
@@ -20,6 +25,10 @@ jobs:
     timeout-minutes: 60
     permissions:
       contents: write
+      actions: write
+    env:
+      # Al subir cambios de la web solo se publica; no se gastan llamadas a Steam.
+      CON_STEAM: ${{ github.event_name != 'push' && !inputs.soloPublicar }}
     steps:
       - uses: actions/checkout@v7
         with:
@@ -27,42 +36,54 @@ jobs:
       - uses: actions/setup-node@v7
         with:
           node-version: 22
+      - name: Traer los datos guardados
+        run: npm run datos
       - name: Comprobar el código
         run: npm run probar
       - name: Descargar los datos de Steam
-        # Al subir cambios de la web solo se publica; no se gastan llamadas a Steam.
-        if: github.event_name != 'push'
+        if: env.CON_STEAM == 'true'
         env:
           STEAM_API_KEY: ${{ secrets.STEAM_API_KEY }}
+          TWITCH_CLIENT_ID: ${{ secrets.TWITCH_CLIENT_ID }}
+          TWITCH_CLIENT_SECRET: ${{ secrets.TWITCH_CLIENT_SECRET }}
         run: npm run sincronizar
+      - name: Recalcular con lo ya descargado
+        if: env.CON_STEAM != 'true'
+        run: npm run recalcular
       - name: Guardar los datos
-        if: github.event_name != 'push'
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add -A web/datos
-          git diff --cached --quiet || git commit -m "Datos de Steam actualizados"
-          git pull --rebase origin main
-          git push origin HEAD:main
+          sh scripts/guardar-datos.sh
+      # GitHub apaga las tareas programadas de un repositorio público tras 60 días sin cambios en el código.
+      - name: Mantener activa la sincronización
+        if: github.event_name == 'schedule'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh api -X PUT "repos/$GITHUB_REPOSITORY/actions/workflows/sincronizar.yml/enable" || true
+      # El instalador de Windows está en su propia rama, en trozos, porque Git no admite archivos de más de 100 MB.
+      - name: Añadir la descarga de la app
+        run: |
+          sed -i "s/?v=dev/?v=${GITHUB_SHA::8}/g" web/index.html web/js/*.js
+          if git fetch -q --depth 1 origin descarga; then
+            mkdir -p web/descarga && git archive FETCH_HEAD | tar -x -C web/descarga
+            cat web/descarga/instalador.parte-* > web/descarga/Cazador-de-logros-Instalador.exe && rm web/descarga/instalador.parte-*
+          fi
+      - uses: actions/upload-pages-artifact@v5
+        with:
+          path: web
 
   publicar:
     needs: sincronizar
     runs-on: ubuntu-latest
     timeout-minutes: 15
     permissions:
-      contents: read
       pages: write
       id-token: write
     environment:
       name: github-pages
       url: ${{ steps.pages.outputs.page_url }}
     steps:
-      - uses: actions/checkout@v7
-        with:
-          ref: main
       - uses: actions/configure-pages@v6
-      - uses: actions/upload-pages-artifact@v5
-        with:
-          path: web
       - id: pages
         uses: actions/deploy-pages@v5

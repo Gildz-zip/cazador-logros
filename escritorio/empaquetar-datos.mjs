@@ -1,4 +1,4 @@
-// Junta web/datos en un solo archivo comprimido para incluirlo en el instalador.
+// Junta web/datos en un solo archivo comprimido para incluirlo en el instalador. Lo que se calcula (estadísticas, buscador) no va: la app lo rehace.
 import { readFileSync, readdirSync, writeFileSync, mkdirSync } from 'node:fs';
 import { gzipSync } from 'node:zlib';
 import { join, dirname } from 'node:path';

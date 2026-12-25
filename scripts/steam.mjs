@@ -71,10 +71,11 @@ export class Steam {
     return c.response.games;
   }
 
-  // AppID del juego que está abierto ahora mismo, o null.
-  async partida(steamid) {
+  // Nombre visible del perfil y juego que está abierto ahora mismo (null si no hay ninguno).
+  async jugador(steamid) {
     const { cuerpo } = await this.#llamar('ISteamUser/GetPlayerSummaries/v2', { steamids: steamid }, true);
-    return Number(cuerpo?.response?.players?.[0]?.gameid) || null;
+    const p = cuerpo?.response?.players?.[0];
+    return { nombre: p?.personaname ?? null, partida: Number(p?.gameid) || null, juego: p?.gameextrainfo ?? null };
   }
 
   // Devuelve null si el juego no tiene logros. Lanza NoPublico si el juego está marcado como privado

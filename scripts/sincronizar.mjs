@@ -5,6 +5,8 @@ import { mkdir, readFile, readdir, rename, rm, writeFile } from 'node:fs/promise
 import { existsSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { horasDeIgdb } from './igdb.mjs';
+import { buscador, estadisticas, modeloDeHoras, resumir, resumirActividad, tarjeta } from './resumenes.mjs';
 import { ErrorSteam, LimiteAlcanzado, NoPublico, Steam } from './steam.mjs';
 
 const RAIZ = join(dirname(fileURLToPath(import.meta.url)), '..');
@@ -25,28 +27,31 @@ async function guardar(ruta, datos) {
 const icono = (url, appid) => url?.split(`/apps/${appid}/`)[1] || url || '';
 const redondear = p => p == null ? null : Math.round(p * 10) / 10;
 
-// Esfuerzo que queda: cada logro pendiente suma la raíz de cuántas veces menos gente lo tiene que el
-// logro más común del juego (4 veces menos gente, 2 puntos). Comparar dentro del juego evita castigar
-// a los que mucha gente compra y no llega a abrir. Sin porcentaje se supone un 5 %.
-export function esfuerzo(pendientes, maximo) {
-  const total = pendientes.reduce((s, p) => s + Math.max(1, Math.sqrt((maximo || 100) / Math.max(p ?? 5, 0.05))), 0);
-  return Math.round(total * 10) / 10;
+// Escribe todo lo que se calcula a partir de las fichas. No llama a Steam.
+export async function derivar({ carpeta, config, fichas, lista, horas, ahora }) {
+  const estimar = modeloDeHoras(fichas, lista);
+  for (const j of lista) {
+    if (j.u < j.c) j.h = Math.round(estimar(fichas.get(j.id)) * 10) / 10;
+    if (horas[j.id]?.h) { j.h = horas[j.id].h; j.hk = horas[j.id].k; }
+  }
+  await guardar(join(carpeta, 'juegos.json'), lista);
+  await guardar(join(carpeta, 'actividad.json'), resumirActividad(fichas, config.zonaHoraria));
+  await guardar(join(carpeta, 'estadisticas.json'), estadisticas(fichas, lista, config.zonaHoraria));
+  await guardar(join(carpeta, 'buscador.json'), buscador(fichas));
+  await guardar(join(carpeta, 'tarjeta.json'), tarjeta(fichas, lista, config.nombre, ahora));
 }
 
-export function resumir(ficha, juego) {
-  const faltan = ficha.logros.filter(l => l.t === null).map(l => l.p);
-  const fechas = ficha.logros.map(l => l.t).filter(t => t > 0);
-  const maximo = Math.max(0, ...ficha.logros.map(l => l.p ?? 0));
-  return {
-    id: ficha.id, n: juego?.name || ficha.nombre, ico: juego?.img_icon_url || '',
-    c: ficha.logros.length, u: ficha.logros.length - faltan.length,
-    m: juego?.playtime_forever ?? null, r: juego?.rtime_last_played || null,
-    f: fechas.length ? Math.min(...fechas) : null, l: fechas.length ? Math.max(...fechas) : null,
-    e: esfuerzo(faltan, maximo), p: faltan.sort((a, b) => (b ?? -1) - (a ?? -1)),
-  };
+// Vuelve a calcularlo todo con lo ya descargado: al cambiar el programa no hace falta preguntar otra vez a Steam.
+export async function recalcular({ carpeta, config, ahora = Math.floor(Date.now() / 1000) }) {
+  const previos = await leer(join(carpeta, 'juegos.json'), []), fichas = new Map();
+  for (const j of previos) { const f = await leer(join(carpeta, 'logros', `${j.id}.json`), null); if (f) fichas.set(j.id, f); }
+  const lista = previos.filter(j => fichas.has(j.id)).map(j => resumir(fichas.get(j.id), { name: j.x ? '' : j.n, img_icon_url: j.ico, playtime_forever: j.m ?? undefined, rtime_last_played: j.r }, j, ahora));
+  await derivar({ carpeta, config, fichas, lista, horas: await leer(join(carpeta, 'horas.json'), {}), ahora });
+  return lista.length;
 }
 
-export async function sincronizar({ config, clave, carpeta, pedir, dormir, base, ahora = Math.floor(Date.now() / 1000), registrar = console.log, alAvanzar = () => {} }) {
+export async function sincronizar({ config, clave, carpeta, pedir, dormir, base, ahora = Math.floor(Date.now() / 1000), registrar = console.log, alAvanzar = () => {}, igdb = null }) {
+  const ruta = n => join(carpeta, n);
   const rutas = { juegos: join(carpeta, 'juegos.json'), estado: join(carpeta, 'estado.json'), actividad: join(carpeta, 'actividad.json'), revisiones: join(carpeta, 'revisiones.json'), logros: join(carpeta, 'logros') };
   const estado = await leer(rutas.estado, {});
   const previos = await leer(rutas.juegos, []);
@@ -76,7 +81,7 @@ export async function sincronizar({ config, clave, carpeta, pedir, dormir, base,
     if (f) fichas.set(id, { ...f, visto: revisiones[id] ?? { jugador: 0, esquema: 0, global: 0 } });
   }
   const previo = new Map(previos.map(j => [j.id, j]));
-  const abierto = config.mirarPartida ? await steam.partida(steamid).catch(() => null) : null;
+  const abierto = config.mirarPartida ? (await steam.jugador(steamid).catch(() => null))?.partida : null;
   const aplazados = config.recordarAplazados ? { ...estado.aplazados } : {};
   const aplazar = (id, segundos) => { if (config.recordarAplazados) aplazados[id] = ahora + segundos; };
 
@@ -108,6 +113,8 @@ export async function sincronizar({ config, clave, carpeta, pedir, dormir, base,
         const antes = new Map(vieja.logros.map(l => [l.i, l.t])), faltan = f.logros.filter(l => l.t === null).length;
         for (const l of f.logros) if (l.t !== null && antes.get(l.i) === null) novedades.push({ id, juego: f.nombre, logro: l, faltan });
       } else if (f) nuevos++;
+      const a = previo.get(id);
+      if (f && a && a.u === a.c && f.logros.some(l => l.t === null)) novedades.push({ perdido: true, id, juego: f.nombre, nuevos: f.logros.length - a.c });
       if (f) { fichas.set(id, f); await guardar(join(rutas.logros, `${id}.json`), { id: f.id, nombre: f.nombre, logros: f.logros }); }
       else { fichas.delete(id); aplazar(id, 7 * D); }
       hechos++; publicos++; seguidos = 0;
@@ -139,18 +146,24 @@ export async function sincronizar({ config, clave, carpeta, pedir, dormir, base,
     }
   }
 
-  const lista = [...fichas.values()].map(f => resumir(f, juegos.get(f.id))).sort((a, b) => a.id - b.id);
+  const lista = [...fichas.values()].map(f => resumir(f, juegos.get(f.id), previo.get(f.id), ahora)).sort((a, b) => a.id - b.id);
   // Un juego cuya revisión ha quedado pendiente conserva los minutos anteriores, para que se detecte la próxima vez.
   const revisados = new Set([...fichas.values()].filter(f => f.visto.jugador === ahora).map(f => f.id));
   const enCola = new Set(cola.map(c => c[2]));
   for (const j of lista) if (enCola.has(j.id) && !revisados.has(j.id)) j.m = previo.get(j.id)?.m ?? j.m;
 
+  // Horas medias de IGDB, si hay cuenta. Si falla, se sigue con la estimación propia.
+  let horas = await leer(ruta('horas.json'), {}), avisoHoras = null;
+  if (igdb?.id && igdb?.secreto) {
+    try { horas = await horasDeIgdb({ ...igdb, juegos: lista.map(j => j.id), guardadas: horas, ahora }); await guardar(ruta('horas.json'), horas); }
+    catch (e) { avisoHoras = e.message; registrar(e.message); }
+  }
+
   const pendientes = cola.length - hechos - fallos; // los que dan error se reintentan solos
-  await guardar(rutas.juegos, lista);
   await guardar(rutas.revisiones, Object.fromEntries([...fichas.values()].map(f => [f.id, f.visto])));
-  await guardar(rutas.actividad, resumirActividad(fichas, config.zonaHoraria));
+  await derivar({ carpeta, config, fichas, lista, horas, ahora });
   await guardar(rutas.estado, {
-    ultima: ahora, nombre: config.nombre, perfil: config.perfil, biblioteca: biblioteca.length, pendientes,
+    ultima: ahora, nombre: config.nombre, perfil: config.perfil, biblioteca: biblioteca.length, pendientes, ...(avisoHoras && { avisoHoras }),
     llamadas: { fecha: hoy, total: usadasHoy + steam.llamadas },
     ...(config.recordarAplazados && { aplazados: Object.fromEntries(Object.entries(aplazados).filter(([, t]) => t > ahora)) }),
   });
@@ -194,32 +207,20 @@ async function actualizarFicha(steam, steamid, id, juego, vieja, idioma, ahora) 
   };
 }
 
-export function resumirActividad(fichas, zona) {
-  const mes = new Intl.DateTimeFormat('en-CA', { timeZone: zona, year: 'numeric', month: '2-digit' });
-  const meses = {}, todos = [];
-  for (const f of fichas.values()) for (const l of f.logros) {
-    if (l.t === null) continue;
-    if (l.t > 0) { const k = mes.format(l.t * 1000).slice(0, 7); meses[k] = (meses[k] ?? 0) + 1; }
-    todos.push({ g: f.id, i: l.i, n: l.n, d: l.d, ico: l.ico, p: l.p, t: l.t });
-  }
-  const raros = todos.filter(l => l.p != null).sort((a, b) => a.p - b.p || b.t - a.t), vistos = new Set();
-  return {
-    meses: Object.fromEntries(Object.entries(meses).sort()),
-    recientes: todos.filter(l => l.t > 0).sort((a, b) => b.t - a.t).slice(0, 60),
-    raros: raros.slice(0, 100),
-    porJuego: raros.filter(l => !vistos.has(l.g) && vistos.add(l.g)).slice(0, 40), // el más raro de cada juego
-  };
-}
-
 if (process.argv[1] === fileURLToPath(import.meta.url)) {
   if (existsSync(join(RAIZ, '.env'))) process.loadEnvFile(join(RAIZ, '.env'));
+  if (process.argv[2] === '--recalcular') {
+    console.log(`${await recalcular({ config: await leer(join(RAIZ, 'config.json')), carpeta: join(RAIZ, 'web', 'datos') })} juegos recalculados, sin llamar a Steam.`);
+    process.exit(0);
+  }
   const clave = process.env.STEAM_API_KEY?.trim();
   if (!clave) {
     console.error('Falta STEAM_API_KEY. En GitHub: Settings > Secrets and variables > Actions. En tu PC: archivo .env.');
     process.exit(1);
   }
   try {
-    await sincronizar({ config: await leer(join(RAIZ, 'config.json')), clave, carpeta: join(RAIZ, 'web', 'datos') });
+    const igdb = { id: process.env.TWITCH_CLIENT_ID?.trim(), secreto: process.env.TWITCH_CLIENT_SECRET?.trim() };
+    await sincronizar({ config: await leer(join(RAIZ, 'config.json')), clave, igdb, carpeta: join(RAIZ, 'web', 'datos') });
   } catch (e) {
     console.error(String(e?.message ?? e).replaceAll(clave, '***') + (e?.estado === 401 || /clave/.test(e?.message) ? ' Comprueba STEAM_API_KEY.' : ''));
     process.exit(1);

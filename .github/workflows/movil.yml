@@ -1,10 +1,9 @@
 name: Probar en iPhone
 
 # Abre la web en el motor de Safari y en un iPhone simulado, donde además la instala en la pantalla de inicio.
+# Solo a mano: cada fallo manda un correo a quien la lanza.
 on:
   workflow_dispatch:
-  push:
-    branches: [movil]
 
 permissions:
   contents: write
@@ -39,7 +38,7 @@ jobs:
   # Safari en un iPhone simulado: se abre y se mira cómo carga. En un Mac con Intel, que va lento pero no hace cola.
   iphone:
     needs: safari
-    if: always() && github.event_name == 'workflow_dispatch'
+    if: always()
     runs-on: macos-15-intel
     timeout-minutes: 35
     steps:
@@ -66,11 +65,7 @@ jobs:
 
   # Instalada en la pantalla de inicio y abierta como app. Necesita un Mac con chip de Apple.
   instalada:
-    strategy:
-      fail-fast: false
-      matrix:
-        mac: [macos-latest, macos-15]
-    runs-on: ${{ matrix.mac }}
+    runs-on: macos-latest
     timeout-minutes: 45
     steps:
       - uses: actions/checkout@v7
@@ -94,6 +89,6 @@ jobs:
         if: always()
         run: |
           for f in /tmp/ios/*.png; do sips -Z 1400 "$f" > /dev/null; done
-          sh pruebas/ios/capturas.sh apple-${{ matrix.mac }}
+          sh pruebas/ios/capturas.sh apple
         env:
           GH_TOKEN: ${{ github.token }}

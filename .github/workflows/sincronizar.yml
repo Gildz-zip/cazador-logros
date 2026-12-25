@@ -87,3 +87,11 @@ jobs:
       - uses: actions/configure-pages@v6
       - id: pages
         uses: actions/deploy-pages@v5
+      # Después de publicar otra versión de la app: que se pueda bajar entera y sea la que dice latest.yml.
+      - name: Comprobar la descarga de la app
+        if: inputs.soloPublicar
+        run: |
+          base="${{ steps.pages.outputs.page_url }}descarga"
+          esperado=$(curl -sfL "$base/latest.yml?$GITHUB_RUN_ID" | sed -n 's/^sha512: //p')
+          bajado=$(curl -sfL --retry 5 --retry-all-errors "$base/Cazador-de-logros-Instalador.exe?$GITHUB_RUN_ID" | openssl dgst -sha512 -binary | base64 -w0)
+          [ -n "$esperado" ] && [ "$esperado" = "$bajado" ]

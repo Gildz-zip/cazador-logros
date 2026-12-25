@@ -66,7 +66,11 @@ jobs:
 
   # Instalada en la pantalla de inicio y abierta como app. Necesita un Mac con chip de Apple.
   instalada:
-    runs-on: macos-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        mac: [macos-latest, macos-15]
+    runs-on: ${{ matrix.mac }}
     timeout-minutes: 45
     steps:
       - uses: actions/checkout@v7
@@ -88,6 +92,6 @@ jobs:
         if: always()
         run: |
           for f in /tmp/ios/*.png; do sips -Z 1400 "$f" > /dev/null; done
-          sh pruebas/ios/capturas.sh apple
+          sh pruebas/ios/capturas.sh apple-${{ matrix.mac }}
         env:
           GH_TOKEN: ${{ github.token }}

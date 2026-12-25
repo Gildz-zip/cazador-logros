@@ -35,6 +35,14 @@ Cada persona usa su perfil y su propia clave, que se guarda cifrada por Windows 
 - **Publicar otra versión:** sube `version` en `package.json` y lanza Actions > App de Windows. Se crea, se prueba en un Windows real (también la actualización desde la anterior) y, si todo pasa, se deja en la rama `descarga` y se publica.
 - **Desarrollo:** `npm install`, `npm run datos`, `npm run app` para abrirla y `node pruebas/app.mjs` para probarla con un Steam simulado.
 
+## App para iPhone
+
+Es la misma web, instalada: en Safari, Compartir > Añadir a pantalla de inicio. Se abre a pantalla completa, guarda lo que ves para usarlo sin conexión (`web/sw.js`) y tiene gestos propios (`web/js/movil.js`): tirar hacia abajo para actualizar, mantener pulsada una carátula para el menú y volver deslizando. No pregunta nada a Steam: lee los datos que la web sincroniza cada 6 horas.
+
+Safari y la app instalada guardan el plan y las notas por separado. Se pasan con el enlace de Ajustes.
+
+Actions > Probar en iPhone la abre en el motor de Safari y en un iPhone simulado, donde la instala. Las capturas quedan en la rama `capturas-prueba`.
+
 ## Sincronizar la web desde tu PC
 
 Con Node 22 o superior: copia `.env.example` como `.env`, pon tu clave y ejecuta `npm run datos` (trae lo ya descargado), `npm run sincronizar` y `npm run ver`.

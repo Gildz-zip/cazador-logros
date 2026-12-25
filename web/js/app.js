@@ -90,7 +90,7 @@ function prepararPc() {
     if (s.fase !== 'lista') return;
     const vacias = !D.juegos.length;
     await cargarDatos().catch(() => {}); pintarSincro();
-    (s.novedades ?? []).slice(0, 4).forEach(n => avisoLogro(n));
+    if (!location.hash.startsWith('#/partida')) (s.novedades ?? []).slice(0, 4).forEach(n => avisoLogro(n)); // en modo partida ya salen arriba
     repasarCompletados();
     // Se repinta solo si hay algo nuevo, y nunca mientras se escribe o hay un editor abierto.
     if ((s.cambios || vacias) && !/^(ajustes|datos|traer|resumen)/.test(location.hash.replace(/^#\/?/, '')) && !document.activeElement?.matches('main input, main textarea') && !$('main .editor')) navegar(true);

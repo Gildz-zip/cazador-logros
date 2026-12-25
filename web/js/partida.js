@@ -17,7 +17,7 @@ export async function vistaPartida() {
   const encima = Boolean((await pc?.inicio())?.encima);
   return main => {
     document.documentElement.classList.toggle('compacta', encima);
-    const boton = `<button type="button" class="boton" id="encima" aria-pressed="${encima}">${encima ? 'Volver al tamaño normal' : 'Ventana pequeña, siempre encima'}</button>`;
+    const boton = `<button type="button" class="boton" id="encima" aria-pressed="${encima}">${encima ? 'Ampliar' : 'Ventana pequeña, siempre encima'}</button>`;
     main.onclick = e => { if (e.target.closest('#encima')) pc.encima(!encima).then(() => dispatchEvent(new HashChangeEvent('hashchange'))); };
     if (!f) {
       ambientar(null);
@@ -27,9 +27,9 @@ export async function vistaPartida() {
     }
     ambientar(j, 'corto');
     let faltan = pendientesDe(f); const nuevos = f.logros.filter(l => l.t >= p.desde - 120).sort((a, b) => b.t - a.t);
-    main.innerHTML = `<article class="ficha ancho partida"><div class="elegido"><p class="sesion"><i></i>Jugando <time>${tiempo(Date.now() / 1000 - p.desde)}</time></p><div class="logo"></div><h1>${faltan.length ? `Te ${faltan.length === 1 ? 'falta' : 'faltan'} ${plural(faltan.length, 'logro', 'logros')}` : 'Completado'}</h1>${marcador(j)}<div class="botones">${boton}<a class="boton" href="#/juego/${j.id}">Abrir la ficha</a></div></div>
+    main.innerHTML = `<article class="ficha ancho partida"><div class="elegido"><p class="sesion"><i></i>Jugando <time>${tiempo(Date.now() / 1000 - p.desde)}</time></p><div class="logo"></div><h1>${faltan.length ? `Te ${faltan.length === 1 ? 'falta' : 'faltan'} ${plural(faltan.length, 'logro', 'logros')}` : 'Completado'}</h1>${marcador(j)}<div class="botones">${boton}<a class="boton solo-grande" href="#/juego/${j.id}">Abrir la ficha</a></div></div>
       ${nuevos.length ? `<h2>En esta partida</h2><ul class="logros hechos-hoy">${nuevos.map(l => logro(l, { g: j.id })).join('')}</ul>` : ''}
-      ${faltan.length ? `<h2>Lo siguiente</h2><p class="tenue">Del más común al más raro. Marca con el lápiz los que quieras tener arriba.</p><ul class="logros" id="siguientes"></ul>` : ''}</article>`;
+      ${faltan.length ? `<h2>Lo siguiente</h2><p class="tenue solo-grande">Del más común al más raro. Marca con el lápiz los que quieras tener arriba.</p><ul class="logros" id="siguientes"></ul>` : ''}</article>`;
     ponerLogo($('.logo', main), j);
     const pintar = () => { nuevoVigia(); const ul = $('#siguientes', main); if (!ul) return; ul.innerHTML = ''; $('.mas', main)?.remove(); porTandas(ul, faltan, l => logro(l, { g: j.id, editable: true }), 40); };
     pintar();

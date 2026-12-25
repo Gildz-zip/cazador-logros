@@ -574,11 +574,22 @@ td:last-child,th:last-child{text-align:right;padding-right:0}
 .partida h2+.tenue{margin-bottom:.875rem}
 .sesion{display:flex;align-items:center;gap:.75rem;font-weight:650;margin-bottom:1rem;color:var(--acento)}
 .hechos-hoy .logro{background:linear-gradient(100deg,rgb(246 198 91/.26),rgb(246 198 91/.08))}
-.compacta :is(nav,.sincro,.jugando,.marca span,.pie,.mandos,.medallas){display:none}
-.compacta .partida .elegido{padding-top:0}
-.compacta .logo{height:4rem;margin-bottom:.75rem}
-.compacta .elegido h1{font-size:1.7rem}
-.compacta .marcador{margin:.75rem 0}
+.compacta{font-size:87.5%}
+.compacta :is(nav,.sincro,.jugando,.marca,.pie,.mandos,.medallas,.solo-grande){display:none}
+.compacta body{padding-bottom:1rem}
+.compacta .cabecera{padding-block:.5rem;min-height:2.25rem}
+.compacta .partida .elegido{padding-top:0;display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:.5rem 1rem}
+.compacta .partida .elegido>*{margin:0}
+.compacta .logo{height:3.25rem;grid-row:1}
+.compacta .logo b{font-size:1.5rem}
+.compacta .sesion{grid-row:1;grid-column:2}
+.compacta .elegido h1{font-size:1.5rem}
+.compacta .botones{grid-row:2;grid-column:2;justify-self:end}
+.compacta .boton{padding:.45rem .9rem;font-size:.9rem}
+.compacta .marcador{grid-column:1/-1;gap:.75rem}
+.compacta .anillo{width:3.25rem;height:3.5rem}
+.compacta .anillo b{font-size:.95rem}
+.compacta .partida h2{margin:1.25rem 0 .6rem;font-size:1.15rem}
 
 /* Ventanas emergentes */
 dialog{color:var(--texto);border:0;padding:0;max-width:none;max-height:none}
@@ -665,7 +676,8 @@ code{background:var(--mas-alto);padding:.12em .4em;border-radius:.375rem;font-si
 .pie p{max-width:96ch}
 
 /* Con menos sitio, el menú solo lleva texto y la sincronización se acorta */
-@media (max-width:1500px){.sincro .largo{display:none}.jugando:not([hidden])~.sincro{display:none}.jugando{margin-left:auto}.jugando:not([hidden])~.mandos{margin-left:0}}
+@media (max-width:1500px){.sincro .largo{display:none}}
+@media (max-width:1900px){.jugando:not([hidden])~.sincro{display:none}.jugando{margin-left:auto}.jugando:not([hidden])~.mandos{margin-left:0}}
 @media (max-width:1500px){.pc nav a svg{display:none}}
 @media (max-width:1320px){nav a svg{display:none}.cabecera{gap:1.125rem}}
 @media (max-width:1060px){.marca span{display:none}nav a{padding-inline:.7rem}.planes{grid-template-columns:1fr}.planes aside{position:static;order:-1}}

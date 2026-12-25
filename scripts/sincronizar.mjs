@@ -87,7 +87,7 @@ export async function sincronizar({ config, clave, carpeta, pedir, dormir, base,
 
   // Orden: primero lo que has jugado, luego lo nuevo y, por último, lo que lleva más tiempo sin revisarse.
   let cola = [];
-  const privados = [];
+  const privados = [], extras = { sinLogros: 0, noVisibles: 0, error: 0 }, extra = new Set(config.juegosExtra);
   for (const [id, j] of juegos) {
     if (id === abierto) { cola.push([-1, 0, id]); continue; }
     if (aplazados[id] > ahora && (j.rtime_last_played ?? 0) < ahora - H) continue;
@@ -116,19 +116,19 @@ export async function sincronizar({ config, clave, carpeta, pedir, dormir, base,
       const a = previo.get(id);
       if (f && a && a.u === a.c && f.logros.some(l => l.t === null)) novedades.push({ perdido: true, id, juego: f.nombre, nuevos: f.logros.length - a.c });
       if (f) { fichas.set(id, f); await guardar(join(rutas.logros, `${id}.json`), { id: f.id, nombre: f.nombre, logros: f.logros }); }
-      else { fichas.delete(id); aplazar(id, 7 * D); }
+      else { fichas.delete(id); aplazar(id, 7 * D); if (extra.has(id)) extras.sinLogros++; }
       hechos++; publicos++; seguidos = 0;
       if (hechos % 50 === 0) registrar(`${hechos} de ${cola.length} juegos revisados`);
     } catch (e) {
       if (e instanceof LimiteAlcanzado) break;
       if (e instanceof NoPublico) {
         // Un juego privado no se publica ni se menciona: el registro y los datos del repositorio los ve cualquiera.
-        privados.push(id); hechos++; aplazar(id, D);
+        privados.push(id); hechos++; aplazar(id, D); if (extra.has(id)) extras.noVisibles++;
         if (!publicos && privados.length >= 10) break;
         continue;
       }
       if (!(e instanceof ErrorSteam) || e.estado === 401 || e.estado === 403) throw e;
-      fallos++; if (!fichas.has(id)) aplazar(id, 6 * H);
+      fallos++; if (!fichas.has(id)) aplazar(id, 6 * H); if (extra.has(id)) extras.error++;
       if (++seguidos >= 5) { registrar('Steam falla de forma repetida. Se deja el resto para la próxima vez.'); break; }
     }
   }
@@ -164,6 +164,7 @@ export async function sincronizar({ config, clave, carpeta, pedir, dormir, base,
   await derivar({ carpeta, config, fichas, lista, horas, ahora });
   await guardar(rutas.estado, {
     ultima: ahora, nombre: config.nombre, perfil: config.perfil, biblioteca: biblioteca.length, pendientes, ...(avisoHoras && { avisoHoras }),
+    ...(extra.size && { extras }), // de «juegosExtra», cuántos no devuelve Steam y por qué
     llamadas: { fecha: hoy, total: usadasHoy + steam.llamadas },
     ...(config.recordarAplazados && { aplazados: Object.fromEntries(Object.entries(aplazados).filter(([, t]) => t > ahora)) }),
   });

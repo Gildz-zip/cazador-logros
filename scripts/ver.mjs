@@ -8,6 +8,7 @@ const web = join(dirname(fileURLToPath(import.meta.url)), '..', 'web');
 const tipos = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript', '.css': 'text/css', '.json': 'application/json', '.woff2': 'font/woff2', '.svg': 'image/svg+xml', '.png': 'image/png', '.webmanifest': 'application/manifest+json' };
 const puerto = Number(process.env.PUERTO) || 8080;
 createServer(async (q, r) => {
+  if (process.env.REGISTRO) console.log(new Date().toISOString().slice(11, 19), decodeURIComponent(q.url));
   const ruta = normalize(join(web, decodeURIComponent(new URL(q.url, 'http://x').pathname)));
   const archivo = ruta.endsWith(sep) ? join(ruta, 'index.html') : ruta;
   try {

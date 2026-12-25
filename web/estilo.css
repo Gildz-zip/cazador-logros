@@ -677,10 +677,10 @@ mark{background:none;color:var(--acento);font-weight:750}
 .instalar h2{font-size:1.6rem;font-weight:850;font-stretch:118%}
 .instalar>p{color:var(--tenue);margin:.4rem auto 0;max-width:34ch}
 .pasos-ios{display:grid;gap:.625rem;margin-top:1.25rem!important;padding:0!important;list-style:none!important;text-align:left}
-.pasos-ios li{display:flex;align-items:center;gap:1rem;padding:.75rem 1rem;margin:0;border-radius:1rem;background:rgb(255 255 255/.07)}
+.pasos-ios li{display:flex;align-items:center;gap:1rem;padding:.75rem 1rem;margin:0!important;border-radius:1rem;background:rgb(255 255 255/.07)}
 .pasos-ios li>span{flex:none;display:grid;place-items:center;width:2.5rem;height:2.5rem;border-radius:.75rem;background:rgb(255 255 255/.1);color:var(--acento)}
 .pasos-ios svg{width:1.4rem;height:1.4rem}
-.pasos-ios p{margin:0;line-height:1.35}
+.pasos-ios p{margin:0!important;line-height:1.35}
 .en-movil{display:grid;grid-template-columns:auto minmax(0,1fr);gap:1.75rem;align-items:center;margin-top:1rem}
 .en-movil .pasos-ios{margin-top:0!important}
 #qr-web svg{display:block;width:12rem;height:auto;background:#fff;border-radius:1rem}
@@ -827,8 +827,7 @@ code{background:var(--mas-alto);padding:.12em .4em;border-radius:.375rem;font-si
   .sorpresa{padding-block:calc(3.5rem + var(--sup)) calc(1rem + var(--inf))}
   .cerrar{top:calc(.625rem + var(--sup))}
   .fiesta{padding-block:calc(1rem + var(--sup)) calc(1.5rem + var(--inf))}
-  .en-movil{display:block}
-  #qr-web{display:none}
+  .en-movil{grid-template-columns:1fr;justify-items:start}
 }
 @media (max-width:420px){.marca span{display:none}}
 @media (max-width:350px){nav a{font-size:.64rem}}

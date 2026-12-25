@@ -87,6 +87,7 @@ jobs:
           xcrun simctl boot "$ID"; xcrun simctl bootstatus "$ID" > /dev/null
           xcrun simctl status_bar "$ID" override --time 9:41 --batteryState charged --batteryLevel 100 || true
           xcrun simctl spawn "$ID" defaults write com.apple.keyboard.preferences DidShowContinuousPathIntroduction -bool true || true
+          (until [ -f /tmp/ios/24-inicio.png ]; do sleep 1; done; xcrun simctl io "$ID" recordVideo --codec h264 --force /tmp/ios/arranque.mp4 & V=$!; sleep 40; kill -INT $V; wait $V) > /dev/null 2>&1 &
           cd pruebas/ios && xcodegen > /dev/null
           xcodebuild test -project Prueba.xcodeproj -scheme Prueba -destination "id=$ID" CODE_SIGNING_ALLOWED=NO 2>&1 | grep -E "error|failed|passed|Test Case|[*][*]" | tee /tmp/ios/ios.txt; exit ${PIPESTATUS[0]}
       - name: Guardar las capturas

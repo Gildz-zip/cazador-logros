@@ -49,7 +49,7 @@ final class AppTests: XCTestCase {
         sleep(3); XCUIDevice.shared.press(.home); sleep(2)
         let icono = inicio.icons["Logros"].firstMatch
         for _ in 0..<4 where !(icono.exists && icono.isHittable) { inicio.swipeLeft(); sleep(1) }
-        foto("24-inicio"); guard icono.exists else { anotar("24-inicio", inicio); return XCTFail("No está en la pantalla de inicio") }
+        foto("24-inicio"); sleep(6); guard icono.exists else { anotar("24-inicio", inicio); return XCTFail("No está en la pantalla de inicio") }
         icono.tap(); usleep(350_000); foto("25-arranque-a"); usleep(500_000); foto("25-arranque-b"); sleep(12); foto("26-app")
         let app = XCUIApplication(bundleIdentifier: "com.apple.webapp"); anotar("26-app", app)
         let p = inicio.coordinate(withNormalizedOffset: .zero), t = inicio.frame.size
@@ -62,9 +62,11 @@ final class AppTests: XCTestCase {
         // Mantener pulsada una carátula de la biblioteca
         toque(0.25, 0.935); sleep(4); p.withOffset(CGVector(dx: t.width * 0.2, dy: t.height * 0.6)).press(forDuration: 0.8); sleep(2); foto("29-menu")
         toque(0.5, 0.2); sleep(1); toque(0.5, 0.6); sleep(5); foto("30-ficha")
-        p.withOffset(CGVector(dx: 1, dy: t.height * 0.5)).press(forDuration: 0.05, thenDragTo: p.withOffset(CGVector(dx: t.width * 0.9, dy: t.height * 0.5))); sleep(3); foto("31-volver-con-gesto")
+        p.withOffset(CGVector(dx: 0, dy: t.height * 0.5)).press(forDuration: 0.02, thenDragTo: p.withOffset(CGVector(dx: t.width * 0.95, dy: t.height * 0.5)), withVelocity: .fast, thenHoldForDuration: 0); sleep(3); foto("31-volver-con-gesto")
         // Buscador con teclado
         let buscar = app.buttons["Buscar"].firstMatch; if buscar.exists { buscar.tap() } else { toque(0.78, 0.105) }; sleep(2); foto("32-buscador"); app.typeText("resident"); sleep(3); foto("33-buscador-escrito")
         XCUIDevice.shared.press(.home); sleep(1); icono.tap(); sleep(3); foto("34-al-volver")
+        // Segunda apertura desde cero
+        app.terminate(); sleep(2); icono.tap(); for i in 1...8 { usleep(300_000); foto("35-segunda-\(i)") }
     }
 }

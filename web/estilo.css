@@ -817,11 +817,12 @@ code{background:var(--mas-alto);padding:.12em .4em;border-radius:.375rem;font-si
   .fiesta .rayos{left:50%;top:32%}
   .campos.pegar input{flex:1 1 8rem}
   .campos.pegar button{flex:none}
-  .buscador{width:100vw;margin:0;border-radius:0 0 1.5rem 1.5rem;padding-top:var(--sup);display:grid;grid-template-columns:minmax(0,1fr) auto;animation-name:bajar-hoja}
+  .buscador{width:100vw;margin:0;border-radius:0 0 1.5rem 1.5rem;padding-top:var(--sup);display:grid;grid-template-columns:minmax(0,1fr) auto;align-content:start;animation-name:bajar-hoja} /* sin «start», iOS estira las filas al abrirse el teclado */
   .buscador:not([open]){display:none}
   .caja-b{padding:.625rem 0 .625rem 1rem}
   .cancelar{display:block;border:0;background:none;padding:0 1rem;font-weight:600;color:var(--acento)}
   .res{grid-column:1/-1;max-height:calc(var(--vv,100dvh) - 4.5rem - var(--sup))}
+  @supports (-webkit-touch-callout:none){.res{padding-bottom:4rem}} /* barra flotante del teclado del iPhone */
   kbd{white-space:nowrap}
   .caja-b kbd{display:none}
   .sorpresa{padding-block:calc(3.5rem + var(--sup)) calc(1rem + var(--inf))}

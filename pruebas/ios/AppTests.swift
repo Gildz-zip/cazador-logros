@@ -21,12 +21,18 @@ final class AppTests: XCTestCase {
         continueAfterFailure = true
         let safari = XCUIApplication(bundleIdentifier: "com.apple.mobilesafari"), inicio = XCUIApplication(bundleIdentifier: "com.apple.springboard")
         safari.launch(); sleep(3)
-        XCUIDevice.shared.system.open(URL(string: "http://localhost:8080/")!); sleep(14); foto("20-safari")
+        XCUIDevice.shared.system.open(URL(string: "http://localhost:8080/")!); sleep(5)
+        _ = safari.staticTexts["Biblioteca"].firstMatch.waitForExistence(timeout: 90); sleep(8); foto("20-safari")
         _ = pulsar(safari, ["Continue", "Not Now"], 1)
         _ = pulsar(safari, ["xmark.circle.fill", "Close"], 3); sleep(1) // El consejo de Safari tapa el botón «•••».
         if !pulsar(safari, ["ShareButton", "Share"], 4) {
-            XCTAssertTrue(pulsar(safari, ["MoreMenuButton", "More", "PageFormatMenuButton", "Page Menu"], 5)); sleep(1); foto("21-menu"); anotar("21-menu", safari)
-            XCTAssertTrue(pulsar(safari, ["Share", "ShareButton"], 5))
+            var abierto = false
+            for _ in 0..<4 where !abierto {
+                _ = pulsar(safari, ["xmark.circle.fill"], 2); sleep(1)
+                if !pulsar(safari, ["MoreMenuButton", "More"], 3) { safari.coordinate(withNormalizedOffset: CGVector(dx: 0.856, dy: 0.934)).tap() }
+                sleep(2); foto("21-menu"); anotar("21-menu", safari); abierto = pulsar(safari, ["Share", "ShareButton"], 4)
+            }
+            XCTAssertTrue(abierto)
         }
         sleep(2); foto("22-compartir")
         anotar("22-compartir", safari)

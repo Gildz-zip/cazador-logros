@@ -10,8 +10,11 @@ final class AppTests: XCTestCase {
         let fin = Date().addingTimeInterval(espera)
         repeat {
             for n in nombres {
-                let e = a.descendants(matching: .any).matching(NSPredicate(format: "identifier == %@ OR label == %@", n, n)).allElementsBoundByIndex.first { $0.exists && $0.isHittable }
-                if let e { e.tap(); return true }
+                let p = NSPredicate(format: "identifier == %@ OR label == %@", n, n)
+                for c in [a.buttons, a.cells, a.staticTexts] {
+                    let e = c.matching(p).firstMatch
+                    if e.exists && e.isHittable { e.tap(); return true }
+                }
             }
             usleep(400_000)
         } while Date() < fin
@@ -21,11 +24,10 @@ final class AppTests: XCTestCase {
         continueAfterFailure = true
         let safari = XCUIApplication(bundleIdentifier: "com.apple.mobilesafari"), inicio = XCUIApplication(bundleIdentifier: "com.apple.springboard")
         safari.launch(); sleep(3)
-        XCUIDevice.shared.system.open(URL(string: "http://localhost:8080/")!); sleep(5)
-        _ = safari.staticTexts["Biblioteca"].firstMatch.waitForExistence(timeout: 90); sleep(8); foto("20-safari")
+        XCUIDevice.shared.system.open(URL(string: "http://localhost:8080/#/plan")!); sleep(75); foto("20-safari")
         _ = pulsar(safari, ["Continue", "Not Now"], 1)
         _ = pulsar(safari, ["xmark.circle.fill", "Close"], 3); sleep(1) // El consejo de Safari tapa el botón «•••».
-        if !pulsar(safari, ["ShareButton", "Share"], 4) {
+        do {
             var abierto = false
             for _ in 0..<4 where !abierto {
                 _ = pulsar(safari, ["xmark.circle.fill"], 2); sleep(1)
